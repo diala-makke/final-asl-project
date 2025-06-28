@@ -1,27 +1,110 @@
-import { useState } from "react"
-import { Link } from "react-router-dom"
-// eslint-disable-next-line no-unused-vars
-import { motion } from "framer-motion"
-import { Eye, EyeOff, Mail, Lock, Hand, ArrowRight } from "lucide-react"
+import { useContext, useState, useEffect } from "react"
+import { Link, useNavigate } from "react-router-dom"
+// import { jwtDecode } from "jwt-decode"
+
+  // eslint-disable-next-line no-unused-vars
+    import { motion } from "framer-motion"
+    import { Eye, EyeOff, Mail, Lock, Hand, ArrowRight } from "lucide-react"
+import api from "../../api"
+import { AuthContext } from "../../context/AuthContext"
 
 const Login = () => {
+  const { login , user } = useContext(AuthContext)
   const [showPassword, setShowPassword] = useState(false)
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     rememberMe: false,
   })
-  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      console.log("Login attempt:", formData)
-    }, 2000)
+  const [redirectTo, setRedirectTo] = useState(null);
+
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState(null)
+  const navigate = useNavigate()
+
+
+
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  // Validate form fields
+  if (!formData.email || !formData.password) {
+    setError("Please fill in all fields");
+    return;
   }
+
+  setIsLoading(true);
+  setError(null);
+
+  try {
+    const response = await api.post("/api/login", {
+      email: formData.email,
+      password: formData.password,
+    });
+
+    // Check if response contains data
+    if (!response.data) {
+      throw new Error("No data received from server");
+    }
+
+    const { access_token, user } = response.data;
+
+    // Debug: Log the token to see what's being received
+    console.log("Received token:", access_token);
+
+    // Validate token exists and is a string
+    if (!access_token || typeof access_token !== "string") {
+      throw new Error("Invalid token format received");
+    }
+
+    // Basic JWT structure validation (should have 3 parts separated by dots)
+    // if (access_token.split('.').length !== 3) {
+    //   throw new Error("Malformed token structure");
+    // }
+
+    // Store token based on rememberMe preference
+    const storage = formData.rememberMe ? localStorage : sessionStorage;
+    storage.setItem("access_token", access_token);
+
+    // Call the login function from context
+    // Call login with user data from response
+    login(access_token, user, formData.rememberMe);
+      
+
+    // Decode token to check roles
+      try {
+         if (user.role_id === 2) {
+        setRedirectTo("/instructor/dashboard");
+      } else if (user.role_id === 3) {
+        setRedirectTo("/student/dashboard");
+      } else {
+        setError("Unauthorized role.");
+      }
+
+    } catch (decodeError) {
+      console.error("Token decoding error:", decodeError);
+      setError("Failed to process your login. Please try again.");
+    }
+
+  } catch (error) {
+    console.error("Login error:", error);
+    setError(
+      error.response?.data?.message ||
+      error.message ||
+      "Login failed. Please check your credentials and try again."
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+  useEffect(() => {
+    if (user && redirectTo) {
+      navigate(redirectTo, { replace: true });
+    }
+  }, [user, redirectTo, navigate]);
+
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -111,6 +194,12 @@ const Login = () => {
                 <h1 className="text-3xl font-bold text-gray-800 mb-2">Sign In</h1>
                 <p className="text-gray-600">Welcome back to LSL Connect</p>
               </div>
+
+              {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-xl">
+                  {error}
+                </div>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Email Field */}
@@ -254,7 +343,6 @@ const Login = () => {
                     </button>
                   </div>
                 </div>
-                
 
                 {/* Sign Up Link */}
                 <div className="text-center mt-6">
@@ -266,15 +354,10 @@ const Login = () => {
                   </p>
                 </div>
               </form>
-              
             </div>
-            
           </motion.div>
-          
         </div>
-        
       </div>
-      
     </div>
   )
 }
