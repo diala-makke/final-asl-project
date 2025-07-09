@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom"
     import { motion } from "framer-motion"
     import { Eye, EyeOff, Mail, Lock, Hand, ArrowRight } from "lucide-react"
 import api from "../../api"
+import { authAPI } from "../../api"
 import { AuthContext } from "../../context/AuthContext"
 
 const Login = () => {
@@ -38,10 +39,11 @@ const Login = () => {
   setError(null);
 
   try {
-    const response = await api.post("/api/login", {
+     const response = await authAPI.login({
       email: formData.email,
       password: formData.password,
     });
+
 
     // Check if response contains data
     if (!response.data) {
@@ -73,19 +75,21 @@ const Login = () => {
       
 
     // Decode token to check roles
-      try {
-         if (user.role_id === 2) {
-        setRedirectTo("/instructor/dashboard");
-      } else if (user.role_id === 3) {
-        setRedirectTo("/student/dashboard");
-      } else {
-        setError("Unauthorized role.");
-      }
+   try {
+  if (user.role_id === 1) {
+    setRedirectTo("/admin/users");
+  } else if (user.role_id === 2) {
+    setRedirectTo("/instructor/dashboard");
+  } else if (user.role_id === 3) {
+    setRedirectTo("/student/dashboard");
+  } else {
+    setError("Unauthorized role.");
+  }
+} catch (decodeError) {
+  console.error("Token decoding error:", decodeError);
+  setError("Failed to process your login. Please try again.");
+}
 
-    } catch (decodeError) {
-      console.error("Token decoding error:", decodeError);
-      setError("Failed to process your login. Please try again.");
-    }
 
   } catch (error) {
     console.error("Login error:", error);
@@ -272,7 +276,7 @@ const Login = () => {
                       Remember me
                     </label>
                   </div>
-                  <Link to="/forgot-password" className="text-sm text-purple-600 hover:text-purple-800 font-medium">
+                    <Link to="/forgot-pass" className="text-sm text-purple-600 hover:text-purple-800 font-medium">
                     Forgot password?
                   </Link>
                 </div>

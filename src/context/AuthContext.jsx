@@ -7,20 +7,23 @@ const USER_DATA = "user_data";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Check token & user on app load
   useEffect(() => {
     const token = localStorage.getItem(ACCESS_TOKEN) || sessionStorage.getItem(ACCESS_TOKEN);
     const storedUser = localStorage.getItem(USER_DATA) || sessionStorage.getItem(USER_DATA);
 
     if (token && storedUser) {
       setUser(JSON.parse(storedUser));
+    } else {
+      setUser(null);
     }
-  }, []); // No dependencies needed here except []
+
+    setLoading(false); // <-- important: loading finished
+  }, []);
 
   const login = (token, userData, rememberMe) => {
     try {
-      // Basic validation
       if (!token || typeof token !== "string") {
         throw new Error("Invalid token format");
       }
@@ -33,20 +36,23 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error("Login error:", err);
       logout();
-      throw err; // Re-throw to handle in component
+      throw err;
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem(ACCESS_TOKEN);
-    localStorage.removeItem(USER_DATA);
-    sessionStorage.removeItem(ACCESS_TOKEN);
-    sessionStorage.removeItem(USER_DATA);
-    setUser(null);
-  };
+const logout = () => {
+  localStorage.removeItem(ACCESS_TOKEN);
+  localStorage.removeItem(USER_DATA);
+  localStorage.removeItem("user_id"); // ✅ clear user_id
+  sessionStorage.removeItem(ACCESS_TOKEN);
+  sessionStorage.removeItem(USER_DATA);
+  sessionStorage.removeItem("user_id"); // ✅ clear user_id
+  setUser(null);
+};
+
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

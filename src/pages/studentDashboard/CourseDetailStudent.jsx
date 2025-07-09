@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { Play, BookOpen, MessageCircle, Bell, Star, ArrowLeft, Settings } from "lucide-react"
-import NavbarStudent from "../../components/studentComponent/NavbarStudent"
+import { Play, BookOpen, MessageCircle, Star, ArrowLeft, Settings } from "lucide-react"
 import VideoPlaylist from "../../components/studentComponent/VideoPlaylist"
 import QASection from "../../components/common/QASection"
-import AnnouncementsSection from "../../components/common/AnnoucementsSection"
 import ReviewsSection from "../../components/common/ReviewsSection"
 import CourseOverview from "../../components/studentComponent/CourseOverview"
+import NavbarStudent from "../../components/studentComponent/NavbarStudent"
+
 
 // Sample courses data - moved here to avoid import issues
 const SAMPLE_COURSES = [
@@ -63,7 +63,6 @@ const CourseDetailStudent = () => {
         setLoading(true)
         // Simulate API call
         await new Promise((resolve) => setTimeout(resolve, 1000))
-
         const foundCourse = SAMPLE_COURSES.find((c) => c.id === Number.parseInt(courseId))
         if (foundCourse) {
           setCourse(foundCourse)
@@ -90,11 +89,11 @@ const CourseDetailStudent = () => {
     setActiveTab("playlist")
   }
 
+  // Removed announcements tab from the tabs array
   const tabs = [
     { id: "overview", label: "Overview", icon: BookOpen },
     { id: "playlist", label: "Course Content", icon: Play },
     { id: "qa", label: "Q&A", icon: MessageCircle },
-    { id: "announcements", label: "Announcements", icon: Bell },
     { id: "reviews", label: "Reviews", icon: Star },
   ]
 
@@ -149,7 +148,6 @@ const CourseDetailStudent = () => {
                 <p className="text-gray-600">by {course.instructor}</p>
               </div>
             </div>
-
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Star className="w-4 h-4 text-yellow-400 fill-current" />
@@ -205,14 +203,13 @@ const CourseDetailStudent = () => {
                 </div>
               </div>
 
-              {/* Tab Content */}
+              {/* Tab Content - Removed announcements section */}
               <div className="bg-white rounded-lg shadow-sm border p-6">
                 {activeTab === "overview" && <CourseOverview courseId={course.id} />}
                 {activeTab === "playlist" && (
                   <VideoPlaylist courseId={course.id} onVideoSelect={handleVideoSelect} currentVideo={currentVideo} />
                 )}
                 {activeTab === "qa" && <QASection courseId={course.id} />}
-                {activeTab === "announcements" && <AnnouncementsSection courseId={course.id} />}
                 {activeTab === "reviews" && <ReviewsSection courseId={course.id} />}
               </div>
             </div>

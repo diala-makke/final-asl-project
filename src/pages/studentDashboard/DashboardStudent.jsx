@@ -1,4 +1,6 @@
-import { useState } from "react"
+import { useContext } from "react"
+import { AuthContext } from "../../context/AuthContext" // adjust path
+
 import StreakTracker from "../../components/common/StreakTracker"
 import CourseUnits from "../../components/common/CourseUnits"
 import CurrentChapters from "../../components/common/CurrentChapters"
@@ -8,9 +10,14 @@ import BottomNavigation from "../../components/common/BottomNavigation"
 import NavbarStudent from "../../components/studentComponent/NavbarStudent"
 
 const DashboardStudent = () => {
-  const [currentStreak, setCurrentStreak] = useState(3)
-  const [userLevel, setUserLevel] = useState("Beginner")
-  const [userName, setUserName] = useState("Ahmad")
+  const { user } = useContext(AuthContext)
+
+  // Use user from context, or fallback defaults
+  const userName = user?.name || ""
+  const userLevel = user?.level || "Beginner"
+  const loadingUser = user === null // user null means loading or not logged in
+
+  const currentStreak = 3
 
   const userProgress = {
     totalXP: 1250,
@@ -113,12 +120,15 @@ const DashboardStudent = () => {
       <NavbarStudent />
 
       <div className="pt-10">
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-8">
-                      <h1 className="text-xl font-bold px-6 pt-6">Welcome back, {userName}!</h1>
+              <h1 className="text-xl font-bold px-6 pt-6">
+                {loadingUser
+                  ? "Loading your data..."
+                  : `Welcome back, ${userName}!`}
+              </h1>
 
               {/* Course Units */}
               <CourseUnits userLevel={userLevel} units={courseUnits} onUnitClick={handleUnitClick} />
@@ -132,7 +142,7 @@ const DashboardStudent = () => {
               {/* Weekly Goal */}
               <WeeklyGoal completed={userProgress.completedThisWeek} goal={userProgress.weeklyGoal} />
 
-              {/* Streak Tracker - moved here */}
+              {/* Streak Tracker */}
               <StreakTracker
                 currentStreak={currentStreak}
                 weekDays={weekDays}

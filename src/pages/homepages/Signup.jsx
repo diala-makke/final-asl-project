@@ -17,6 +17,8 @@ import { Link, useNavigate } from "react-router-dom";
 } from "lucide-react";
 
 import api from "../../api";
+import { authAPI } from "../../api";
+
 import { AuthContext } from "../../context/AuthContext";
 
 const Signup = () => {
@@ -36,46 +38,47 @@ const Signup = () => {
 
   const { login } = useContext(AuthContext);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError("");
-    setSuccess("");
 
-    console.log("🔄 Sending form data:", formData);
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setIsLoading(true);
+  setError("");
+  setSuccess("");
 
-    try {
-      // Step 1: Register user
-      const registerResponse = await api.post("/api/register", formData);
-      console.log("✅ Registered successfully:", registerResponse.data);
+  console.log("🔄 Sending form data:", formData);
 
-      // Step 2: Auto-login
-      const loginResponse = await api.post("/api/login", {
-        email: formData.email,
-        password: formData.password,
-      });
+  try {
+    // Step 1: Register user using authAPI
+    const registerResponse = await authAPI.signup(formData);
+    console.log("✅ Registered successfully:", registerResponse.data);
 
-      const { access_token, user } = loginResponse.data;
+    // Step 2: Auto-login using authAPI
+    const loginResponse = await authAPI.login({
+      email: formData.email,
+      password: formData.password,
+    });
 
-      // Step 3: Save user in context and localStorage
-      login(access_token, user, true);
+    const { access_token, user } = loginResponse.data;
 
-      setSuccess("Account created successfully! Redirecting to entrance exam...");
-      setTimeout(() => {
-        navigate("/entrance-exam");
-      }, 2000);
+    // Step 3: Save user in context and localStorage
+    login(access_token, user, true);
 
-    } catch (err) {
-      console.error("❌ Registration or auto-login error:", err);
-      if (err.response && err.response.data) {
-        setError(err.response.data.message || "An error occurred. Please try again.");
-      } else {
-        setError("Network error or server crash. See console for details.");
-      }
-    } finally {
-      setIsLoading(false);
+    setSuccess("Account created successfully! Redirecting to entrance exam...");
+    setTimeout(() => {
+      navigate("/entrance-exam");
+    }, 2000);
+
+  } catch (err) {
+    console.error("❌ Registration or auto-login error:", err);
+    if (err.response && err.response.data) {
+      setError(err.response.data.message || "An error occurred. Please try again.");
+    } else {
+      setError("Network error or server crash. See console for details.");
     }
-  };
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleChange = (e) => {
     const { name, value } = e.target;

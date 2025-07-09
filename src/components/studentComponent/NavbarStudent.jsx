@@ -15,6 +15,7 @@ import {
   Trophy,
   ChevronDown,
   Layers,
+  MessageCircle
 } from "lucide-react"
 import {  AnimatePresence } from "framer-motion"
   // eslint-disable-next-line no-unused-vars
@@ -149,7 +150,10 @@ const NavbarStudent = () => {
     { name: "Dashboard", path: "/student/dashboard", icon: BookOpen },
     { name: "Levels", path: "/student/levels", icon: Layers },
     { name: "Practice", path: "/student/practice", icon: BookOpen },
+    { name: "Announcements", path: "/student/announcements", icon: Bell },
     { name: "Dictionary", path: "/student/dictionary", icon: Search },
+     { icon: MessageCircle, name: "Chat", path: "/student/chat" },
+
      { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
       { name: "Certificate", path: "/student/certificate/:levelId", icon: Search },
 

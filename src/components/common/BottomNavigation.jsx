@@ -1,6 +1,6 @@
 "use client"
 
-import { Home, Book, BookOpen, User } from "lucide-react"
+import { Home, Book, BookOpen, User, Bell, MessageCircle } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 
 const BottomNavigation = () => {
@@ -8,9 +8,12 @@ const BottomNavigation = () => {
   const navigate = useNavigate()
 
   const navItems = [
-    { icon: Home, label: "Home", path: "/dashboard" },
+    { icon: Home, label: "Home", path: "/student/dashboard" },
     { icon: Book, label: "Practice", path: "/student/practice" },
+    { icon: Bell, label: "News", path: "/student/announcements" },
     { icon: BookOpen, label: "Dictionary", path: "/student/dictionary" },
+    { icon: MessageCircle, label: "Chat", path: "/student/chat" },
+
     { icon: User, label: "Profile", path: "/student/profile" },
   ]
 

@@ -1,6 +1,6 @@
-// api.jsx
 import axios from "axios";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "./constant";
+
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/",
@@ -9,10 +9,13 @@ const api = axios.create({
   },
 });
 
-// Request interceptor: add access token to headers if available
+// ✅ Request interceptor: add access token if available
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem(ACCESS_TOKEN);
+    console.log("🛠️ Adding Authorization header:", token);
+    console.log("🔗 Sending request to:", config.url);
+    console.log("🔑 Token:", token);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -20,6 +23,135 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+
+// ✅ Response interceptor: handle 401 unauthorized (redirect to login)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem(ACCESS_TOKEN);
+      sessionStorage.removeItem(ACCESS_TOKEN);
+      localStorage.removeItem("user");
+      sessionStorage.removeItem("user");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
+);
+
+
+// AUTH APIS
+export const authAPI = {
+  login: (credentials) => api.post("api/login", credentials),
+  signup: (userData) => api.post("api/register", userData),
+  forgotPassword: (email) => api.post("api/forgot-password", { email }),
+  resetPassword: (data) => api.post("api/reset-password", data),
+  logout: () => {
+    localStorage.removeItem(ACCESS_TOKEN);
+    sessionStorage.removeItem(ACCESS_TOKEN);
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("user");
+    return Promise.resolve();
+  },
+  getCurrentUser: () => api.get("/user"),
+};
+
+// USER APIS
+
+export const userAPI = {
+  createUser: (data) => api.post("api/users", data),
+  getUserById: (id) => api.get(`api/users/${id}`),
+  // updateUserProfileById: (id, data) => api.put(`api/users/${id}/profile`, data),
+  deleteUserById: (id) => api.delete(`api/users/${id}`), // Soft-delete (updates deleted_at)
+  updateUserProfile: (id, data) => api.put(`api/users/${id}/profile`, data),
+  updateUserRole: (id, data) => api.put(`api/users/${id}/role`, data),
+  getAllUsers: () => api.get("api/users"),
+  getInstructors: () => api.get("api/users/instructors"),
+  getStudents: () => api.get("api/students"),
+  getLevels: () => api.get("api/levels"),
+  getRoles: () => api.get("api/roles"), // Adjust this endpoint if your backend uses a different one
+
+};
+// LEVEL APIS
+export const levelAPI = {
+  getAll: () => api.get("api/levels"),
+  getCoursesByLevel: (levelId) => api.get(`api/levels/${levelId}/courses`),
+};
+
+// COURSE API
+export const courseAPI = {
+  getAll: () => api.get("api/courses"),
+  getById: (id) => api.get(`api/courses/${id}`),
+  create: (data) => api.post("api/courses", data),
+  update: (id, data) => api.put(`api/courses/${id}`, data),
+  delete: (id) => api.delete(`api/courses/${id}`),
+  getLessonsByCourse: (courseId) => api.get(`api/courses/${courseId}/lessons`),
+  markCompleted: (courseId) => api.post(`api/courses/${courseId}/completed`),
+};
+
+// LESSON API
+export const lessonAPI = {
+  getByCourse: (courseId) => api.get(`api/course/${courseId}/lessons`),
+  getById: (lessonId) => api.get(`api/lesson/${lessonId}`),
+  create: (data) => api.post("api/lessons", data),
+  update: (id, data) => api.put(`api/lessons/${id}`, data),
+  delete: (id) => api.delete(`api/lessons/${id}`),
+  getVideos: (lessonId) => api.get(`api/lessons/${lessonId}/videos`),
+};
+
+// VIDEO API
+export const videoAPI = {
+  getByLesson: (lessonId) => api.get(`api/lesson/${lessonId}`),
+  getById: (id) => api.get(`api/videos/${id}`),
+  create: (data) => api.post("api/videos", data),
+  update: (id, data) => api.put(`api/videos/${id}`, data),
+  delete: (id) => api.delete(`api/videos/${id}`),
+  markCompleted: (videoId) => api.post(`api/videos/${videoId}/completed`),
+};
+
+// COMMENT API
+export const commentAPI = {
+  getByVideo: (videoId) => api.get(`api/videos/${videoId}/comments`),
+  create: (data) => api.post("api/comments", data),
+  update: (id, data) => api.put(`api/comments/${id}`, data),
+  delete: (id) => api.delete(`api/comments/${id}`),
+};
+
+
+export const updateProfile = (id, data) =>
+  api.put(`api/users/${id}/profile`, data, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem(ACCESS_TOKEN)}`,
+    },
+  });
+
+
+// 🔑 Change password (adjust endpoint if different in your backend)
+export const changePassword = (data) =>
+  api.post("api/change-password", data);
+
+// MESSAGE -CHAT APIS
+export const messagesAPI = {
+  createMessage: (messageData) => api.post("/messages", messageData),
+  // getMessages: (chatId) => api.get(`/chats/${chatId}/messages`),
+  // markAsRead: (messageId) => api.put(`/messages/${messageId}/read`),
+  // deleteMessage: (messageId) => api.delete(`/messages/${messageId}`),
+  // uploadMedia: (formData) =>
+  //   api.post("/messages/media", formData, {
+  //     headers: { "Content-Type": "multipart/form-data" },
+  //   }),
+  // getAvailableUsers: (userType) => api.get(`/chats/available-users?type=${userType}`),
+  // createChat: (userId) => api.post("/chats", { userId }),
+  // getChatByParticipants: (userId) => api.get(`/chats/participants/${userId}`),
+}
+
+
+
+
+export default api;
+
+
 
 // Response interceptor: handle 401 errors by trying to refresh the token
 // api.interceptors.response.use(
@@ -72,5 +204,3 @@ api.interceptors.request.use(
 //     return Promise.reject(error);
 //   }
 // );
-
-export default api;
