@@ -19,6 +19,7 @@ import {
   Users,
 } from "lucide-react"
 import NavbarAdmin from "./NavbarAdmin"
+import { announcementAPI } from "../../api"; // Ensure this is defined properly
 
 const AnnouncementsAdmin = () => {
   const [announcements, setAnnouncements] = useState([])
@@ -38,67 +39,34 @@ const AnnouncementsAdmin = () => {
   })
 
   // Mock data - replace with actual API calls
-  useEffect(() => {
-    const mockAnnouncements = [
-      {
-        id: 1,
-        meeting_id: "MEET-001",
-        message:
-          "Welcome to the new Lebanese Sign Language learning platform! We're excited to have you join our community.",
-        created_at: "2024-01-15T09:00:00Z",
-        updated_at: "2024-01-15T09:00:00Z",
-      },
-      {
-        id: 2,
-        meeting_id: "MEET-002",
-        message:
-          "New advanced course available: Master complex conversation skills and cultural nuances in Lebanese Sign Language.",
-        created_at: "2024-01-14T14:30:00Z",
-        updated_at: "2024-01-14T14:30:00Z",
-      },
-      {
-        id: 3,
-        meeting_id: "MEET-003",
-        message:
-          "Weekly practice session every Thursday at 7 PM. Join us for interactive learning and community building.",
-        created_at: "2024-01-13T19:00:00Z",
-        updated_at: "2024-01-13T19:00:00Z",
-      },
-      {
-        id: 4,
-        meeting_id: "MEET-004",
-        message:
-          "System maintenance scheduled for January 20th from 2:00 AM to 4:00 AM. Some features may be temporarily unavailable.",
-        created_at: "2024-01-12T10:15:00Z",
-        updated_at: "2024-01-12T10:15:00Z",
-      },
-      {
-        id: 5,
-        meeting_id: "MEET-005",
-        message:
-          "Student showcase: Amazing progress stories from our LSL learners. Celebrate achievements and inspire others!",
-        created_at: "2024-01-11T16:45:00Z",
-        updated_at: "2024-01-11T16:45:00Z",
-      },
-    ]
+useEffect(() => {
+  const fetchAnnouncements = async () => {
+    try {
+      const meetingId = 1; // You can make this dynamic if needed
+      const response = await announcementAPI.getByMeeting(meetingId);
+      const data = response.data?.announcements || [];
+      setAnnouncements(data);
 
-    setAnnouncements(mockAnnouncements)
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    // Calculate stats
-    const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+      const newToday = data.filter((ann) => new Date(ann.created_at) >= today).length;
+      const thisWeek = data.filter((ann) => new Date(ann.created_at) >= weekAgo).length;
 
-    const newToday = mockAnnouncements.filter((ann) => new Date(ann.created_at) >= today).length
+      setStats({
+        totalAnnouncements: data.length,
+        newToday,
+        thisWeek,
+      });
+    } catch (error) {
+      console.error("❌ Failed to fetch announcements:", error);
+    }
+  };
 
-    const thisWeek = mockAnnouncements.filter((ann) => new Date(ann.created_at) >= weekAgo).length
+  fetchAnnouncements();
+}, []);
 
-    setStats({
-      totalAnnouncements: mockAnnouncements.length,
-      newToday,
-      thisWeek,
-    })
-  }, [])
 
   // Filter announcements based on search term
   const filteredAnnouncements = announcements.filter(
@@ -138,83 +106,46 @@ const AnnouncementsAdmin = () => {
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setError("")
+  e.preventDefault();
+  setIsLoading(true);
+  setError("");
 
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-
-      const now = new Date().toISOString()
-
-      if (editingAnnouncement) {
-        // Update existing announcement
-        const updatedAnnouncements = announcements.map((ann) =>
-          ann.id === editingAnnouncement.id
-            ? {
-                ...ann,
-                ...formData,
-                updated_at: now,
-              }
-            : ann,
-        )
-        setAnnouncements(updatedAnnouncements)
-      } else {
-        // Add new announcement
-        const newAnnouncement = {
-          id: Math.max(...announcements.map((a) => a.id)) + 1,
-          ...formData,
-          created_at: now,
-          updated_at: now,
-        }
-        setAnnouncements([newAnnouncement, ...announcements])
-
-        // Update stats
-        setStats((prev) => ({
-          ...prev,
-          totalAnnouncements: prev.totalAnnouncements + 1,
-          newToday: prev.newToday + 1,
-          thisWeek: prev.thisWeek + 1,
-        }))
-      }
-
-      handleCloseModal()
-    } catch (err) {
-      setError(err.message || "An error occurred")
-    } finally {
-      setIsLoading(false)
+  try {
+    let res;
+    if (editingAnnouncement) {
+      res = await announcementAPI.update(editingAnnouncement.id, {
+        meeting_id: formData.meeting_id,
+        message: formData.message,
+      });
+      const updated = res.data.announcement;
+      setAnnouncements((prev) =>
+        prev.map((ann) => (ann.id === updated.id ? updated : ann))
+      );
+    } else {
+      res = await announcementAPI.create(formData);
+      const created = res.data.announcement;
+      setAnnouncements((prev) => [created, ...prev]);
     }
+
+    handleCloseModal();
+  } catch (err) {
+    setError(err.response?.data?.message || "An error occurred.");
+    console.error("❌ Announcement submit failed:", err);
+  } finally {
+    setIsLoading(false);
   }
+};
 
-  const handleDelete = async (announcementId) => {
-    if (window.confirm("Are you sure you want to delete this announcement?")) {
-      try {
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 500))
-
-        const announcementToDelete = announcements.find((ann) => ann.id === announcementId)
-        setAnnouncements(announcements.filter((ann) => ann.id !== announcementId))
-
-        // Update stats
-        if (announcementToDelete) {
-          const today = new Date()
-          const createdDate = new Date(announcementToDelete.created_at)
-          const isToday = createdDate.toDateString() === today.toDateString()
-          const isThisWeek = (today - createdDate) / (1000 * 60 * 60 * 24) <= 7
-
-          setStats((prev) => ({
-            ...prev,
-            totalAnnouncements: prev.totalAnnouncements - 1,
-            newToday: isToday ? prev.newToday - 1 : prev.newToday,
-            thisWeek: isThisWeek ? prev.thisWeek - 1 : prev.thisWeek,
-          }))
-        }
-      } catch (err) {
-        alert("Error deleting announcement: " + err.message)
-      }
-    }
+const handleDelete = async (id) => {
+  if (!window.confirm("Are you sure you want to delete this announcement?")) return;
+  try {
+    await announcementAPI.delete(id);
+    setAnnouncements((prev) => prev.filter((ann) => ann.id !== id));
+  } catch (err) {
+    alert("Error deleting announcement: " + (err.response?.data?.message || err.message));
+    console.error("❌ Delete failed:", err);
   }
+};
 
   const formatDate = (dateString) => {
     const date = new Date(dateString)
@@ -232,6 +163,7 @@ const AnnouncementsAdmin = () => {
       minute: "2-digit",
     })
   }
+  
 
   const isNew = (dateString) => {
     const date = new Date(dateString)
@@ -262,18 +194,12 @@ const AnnouncementsAdmin = () => {
       color: "from-purple-500 to-purple-600",
       bgColor: "from-purple-50 to-purple-100",
     },
-    {
-      title: "Active Users",
-      value: "1,234",
-      icon: Users,
-      color: "from-orange-500 to-orange-600",
-      bgColor: "from-orange-50 to-orange-100",
-    },
+ 
   ]
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
-
+<NavbarAdmin/>
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           {/* Page Header */}

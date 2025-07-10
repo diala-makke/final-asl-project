@@ -6,6 +6,7 @@ import CourseBuilder from "../../components/common/CourseBuilder"
 const CourseBuilderAdmin = () => {
   return (
     <div className="min-h-screen bg-gray-50">
+      <NavbarAdmin/>
       <div className="pt-16">
         {/* Admin Header */}
         <div className="bg-white border-b border-gray-200">

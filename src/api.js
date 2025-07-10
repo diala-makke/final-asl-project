@@ -1,5 +1,5 @@
 import axios from "axios";
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "./constant";
+import { ACCESS_TOKEN } from "./constant";
 
 
 const api = axios.create({
@@ -126,6 +126,70 @@ export const updateProfile = (id, data) =>
     },
   });
 
+// EXAM API
+export const examAPI = {
+  getAll: () => api.get("api/exams"),
+  create: (data) => api.post("api/exams", data),
+  getById: (id) => api.get(`api/exams/${id}`),
+  update: (id, data) => api.put(`api/exams/${id}`, data),
+  delete: (id) => api.delete(`api/exams/${id}`),
+  submit: (examId, answers) => api.post(`api/exams/${examId}/submit`, answers),
+};
+
+// EXAM SUBMISSION API
+export const examSubmissionAPI = {
+  submit: (data) => api.post("api/exam-submissions", data),
+  gradeStudent: (studentId) => api.get(`api/exam-submissions/grade/${studentId}`),
+};
+
+
+// CERTIFICATE API
+export const certificateAPI = {
+  generate: (userId, levelId) => api.get(`api/certificates/generate/${userId}/${levelId}`),
+  download: (courseId) => api.get(`api/certificate/download/${courseId}`, { responseType: "blob" }),
+};
+
+
+// PAYMENT API
+export const paymentAPI = {
+  pay: (levelId, data) => api.post(`api/pay/level/${levelId}`, data),
+  simulate: (levelId) => api.post(`api/simulate-payment/level/${levelId}`),
+  purchaseSuccess: (levelId) => api.post(`api/levels/${levelId}/purchase/success`),
+};
+
+// ANNOUNCEMENT API
+export const announcementAPI = {
+  getByMeeting: (meetingId) => api.get(`api/announcements/${meetingId}`),
+  create: (data) => api.post("api/announcements", data),
+  delete: (id) => api.delete(`api/announcements/${id}`),
+};
+
+
+// MEETINGS API
+export const meetingAPI = {
+  schedule: (data) => api.post("api/meetings/schedule", data),
+  getAll: () => api.get("api/meetings"),
+  update: (meetingId, userId, data) => api.put(`api/meetings/${meetingId}/${userId}`, data),
+  delete: (id) => api.delete(`api/meetings/${id}`),
+};
+
+// SECURE PHOTO EXAM API
+export const secureAPI = {
+  getExamSubmissionPhoto: (id) => api.get(`api/exam-submissions/${id}/photo`, { responseType: "blob" }),
+};
+
+//  Exam Answer Review API (admin/teacher only)
+export const reviewAPI = {
+  getAll: () => api.get("api/exam-answers"),
+  overrideScore: (id, data) => api.patch(`api/exam-answers/${id}/override`, data),
+};
+
+// Admin-specific APIs
+export const adminAPI = {
+  getPurchases: () => api.get("api/admin/purchases"),
+  getPayments: () => api.get("api/admin/payments"),
+  getLevelPayments: () => api.get("api/admin/levels/payments"),
+};
 
 // 🔑 Change password (adjust endpoint if different in your backend)
 export const changePassword = (data) =>
@@ -133,7 +197,7 @@ export const changePassword = (data) =>
 
 // MESSAGE -CHAT APIS
 export const messagesAPI = {
-  createMessage: (messageData) => api.post("/messages", messageData),
+  createMessage: (messageData) => api.post("api/messages", messageData),
   // getMessages: (chatId) => api.get(`/chats/${chatId}/messages`),
   // markAsRead: (messageId) => api.put(`/messages/${messageId}/read`),
   // deleteMessage: (messageId) => api.delete(`/messages/${messageId}`),

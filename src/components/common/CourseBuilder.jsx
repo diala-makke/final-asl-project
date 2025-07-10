@@ -32,15 +32,18 @@
 import { AuthContext } from "../../context/AuthContext";
 
     const CourseBuilder = ({ userRole = "admin" }) => {
+
+
+          // for the auth user 
+    const { user , loading } = useContext(AuthContext);
+    
     const [currentStep, setCurrentStep] = useState(1)
     const [selectedLevel, setSelectedLevel] = useState(null)
     const [selectedCourse, setSelectedCourse] = useState(null)
     const [selectedLesson, setSelectedLesson] = useState(null)
 
-    // for the auth user 
-    const { user } = useContext(AuthContext);
-
-
+  
+   
     // Data states
     const [levels, setLevels] = useState([])
     const [courses, setCourses] = useState([])
@@ -57,6 +60,7 @@ import { AuthContext } from "../../context/AuthContext";
             description: "",
             level_id: "",
             duration: 1, // default value
+            // user_id: ""
             });
 
     const [videoForms, setVideoForms] = useState([
@@ -104,6 +108,14 @@ const fetchLevels = async () => {
   fetchLevels();
 }, []);
 
+  //  Block rendering while loading
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white text-gray-600">
+        <p className="text-lg font-medium">Checking authentication...</p>
+      </div>
+    );
+  }
 
 const handleLevelSubmit = async (e) => {
   e.preventDefault();
@@ -131,17 +143,26 @@ const handleCourseSubmit = async (e) => {
     console.error("Level or user is not selected.");
     return;
   }
+console.log("User info:", user);
+
+  if (![1, 2].includes(user.role_id)) {
+    console.error("Unauthorized. Only admin or instructor can create courses.");
+    alert("Only admin or instructor can create courses.");
+    return;
+  }
 
   try {
     const courseData = {
       title: courseForm.title,
       description: courseForm.description,
       level_id: selectedLevel.id,
-      duration: courseForm.duration, // ✅ send user-defined duration
+      duration: courseForm.duration,
+    //  user_id: courseForm.user_id, //  Send the authenticated user's ID
     };
 
     const res = await courseAPI.create(courseData);
     const newCourse = res.data;
+console.log("User info:", user);
 
     setCourses([...courses, newCourse]);
     setCourseForm({ title: "", description: "", level_id: "", duration: 1 });
@@ -149,8 +170,10 @@ const handleCourseSubmit = async (e) => {
     setCurrentStep(3);
   } catch (err) {
     console.error("Error creating course:", err);
+    alert("Something went wrong. Please check your role or try again.");
   }
 };
+
 
 
 
@@ -408,6 +431,7 @@ const handleCourseSubmit = async (e) => {
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 p-6">
         <div className="max-w-4xl mx-auto">
+            
             {/* Header */}
             <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-gray-800 mb-2">Course Builder</h1>
