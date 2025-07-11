@@ -1,141 +1,61 @@
-"use client"
-
 import { useState, useEffect } from "react"
 import { useParams, Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
-import CourseChaptersList from "../../components/studentComponent/CourseChaptersList" // Updated import
+import { lessonAPI, courseAPI } from "../../api"
+import CourseChaptersList from "../../components/studentComponent/CourseChaptersList"
 
 const CourseDetailStudent = () => {
   const { courseId } = useParams()
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Sample course data with chapters and lessons (consistent with LessonsPage.jsx)
-  const sampleCourseData = {
-    1: {
-      id: 1,
-      title: "Introduction to Lebanese Sign Language",
-      unitNumber: 1,
-      totalChapters: 15,
-      icon: "👋",
-      chapters: [
-        {
-          id: 1,
-          chapterNumber: 1,
-          title: "Hello and welcome",
-          description: "Learn basic greetings and introductions in Lebanese Sign Language",
-          totalLessons: 5,
-          completedLessons: 2,
-          isLocked: false,
-          lessons: [
-            {
-              id: 1,
-              title: "Welcome to Lebanese Sign Language",
-              duration: "3:45",
-              type: "video",
-              isCompleted: true,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Introduction to the course and what you'll learn",
-            },
-            {
-              id: 2,
-              title: "Basic Hand Positions",
-              duration: "5:20",
-              type: "video",
-              isCompleted: true,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Learn the fundamental hand positions for signing",
-            },
-            {
-              id: 3,
-              title: "Hello and Goodbye Signs",
-              duration: "4:15",
-              type: "video",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Practice common greeting signs",
-            },
-            {
-              id: 4,
-              title: "Practice Session",
-              duration: "6:30",
-              type: "practice",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Interactive practice with greeting signs",
-            },
-            {
-              id: 5,
-              title: "Chapter Quiz",
-              duration: "10:00",
-              type: "quiz",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Test your knowledge of basic greetings",
-            },
-          ],
-        },
-        {
-          id: 2,
-          chapterNumber: 2,
-          title: "Start a conversation",
-          description: "Learn how to initiate and maintain conversations",
-          totalLessons: 6,
-          completedLessons: 0,
-          isLocked: false, // Changed to false for testing
-          lessons: [
-            {
-              id: 6,
-              title: "Asking Questions",
-              duration: "7:00",
-              type: "video",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Learn how to ask questions in LSL",
-            },
-            {
-              id: 7,
-              title: "Responding to Questions",
-              duration: "6:10",
-              type: "video",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Practice giving responses in LSL",
-            },
-          ],
-        },
-        {
-          id: 3,
-          chapterNumber: 3,
-          title: "Family Members",
-          description: "Learn to sign family relationships",
-          totalLessons: 5,
-          completedLessons: 0,
-          isLocked: true, // Locked chapter
-          lessons: [
-            {
-              id: 8,
-              title: "Mother and Father",
-              duration: "4:00",
-              type: "video",
-              isCompleted: false,
-              videoUrl: "/placeholder.svg?height=400&width=600",
-              description: "Signs for mother and father",
-            },
-          ],
-        },
-      ],
-    },
-    // Add more mock courses if needed for other courseIds
-  }
-
   useEffect(() => {
     const fetchCourseDetails = async () => {
       setLoading(true)
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      setCourse(sampleCourseData[courseId])
-      setLoading(false)
+      try {
+        // Fetch course basic info
+        const courseResponse = await courseAPI.getById(courseId)
+        const courseData = courseResponse.data
+
+        // Fetch all lessons under the course
+        const lessonsResponse = await lessonAPI.getByCourse(courseId)
+        const lessons = lessonsResponse.data || []
+
+        // Optional: Group lessons by chapter if your data supports chapters
+        const chaptersMap = {}
+        lessons.forEach((lesson) => {
+          const chapterId = lesson.chapter_id || "uncategorized"
+          if (!chaptersMap[chapterId]) {
+            chaptersMap[chapterId] = {
+              id: chapterId,
+              chapterNumber: lesson.chapter_number || 1,
+              title: lesson.chapter_title || `Chapter ${lesson.chapter_number || 1}`,
+              description: lesson.chapter_description || "",
+              totalLessons: 0,
+              completedLessons: 0,
+              isLocked: false, // You can handle lock logic based on progress
+              lessons: [],
+            }
+          }
+          chaptersMap[chapterId].lessons.push(lesson)
+          chaptersMap[chapterId].totalLessons++
+          if (lesson.isCompleted) chaptersMap[chapterId].completedLessons++
+        })
+
+        const chapters = Object.values(chaptersMap)
+
+        setCourse({
+          id: courseData.id,
+          title: courseData.title,
+          icon: courseData.emoji || "📘",
+          chapters,
+        })
+      } catch (err) {
+        console.error("Error fetching course or lessons:", err)
+        setCourse(null)
+      } finally {
+        setLoading(false)
+      }
     }
 
     fetchCourseDetails()

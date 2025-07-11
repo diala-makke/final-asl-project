@@ -51,14 +51,23 @@ useEffect(() => {
       const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
       const fetchedCourses = coursesResponse.data || []
 
-      const augmentedCourses = fetchedCourses.map((course) => ({
-        ...course,
-        duration: `${course.duration || 10} min`,
-        emoji: "📘",
-        isCompleted: userProgress.completedCourses.includes(course.id),
-        isUnlocked: course.isUnlocked !== false,
-        completedChapters: course.id === userProgress.currentCourse ? 2 : 0,
-      }))
+    const augmentedCourses = fetchedCourses.map((course, index) => {
+  const isCompleted = userProgress.completedCourses.includes(course.id)
+
+  // The first course is always unlocked
+  const isUnlocked =
+    index === 0 || userProgress.completedCourses.includes(fetchedCourses[index - 1].id)
+
+  return {
+    ...course,
+    duration: `${course.duration || 10} min`,
+    emoji: "📘",
+    isCompleted,
+    isUnlocked,
+    completedChapters: course.id === userProgress.currentCourse ? 2 : 0,
+  }
+})
+
       setCourses(augmentedCourses)
     } catch (error) {
       console.error("Failed to fetch level or course data:", error)
