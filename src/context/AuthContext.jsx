@@ -2,7 +2,7 @@ import { createContext, useEffect, useState } from "react";
 
 export const AuthContext = createContext();
 
-const ACCESS_TOKEN = "access_token";
+const ACCESS_TOKEN = "access";
 const USER_DATA = "user_data";
 
 export const AuthProvider = ({ children }) => {

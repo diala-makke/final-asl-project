@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
-  // eslint-disable-next-line no-unused-vars
-    import { motion } from "framer-motion"
+import { motion } from "framer-motion"
 import {
   ArrowLeft,
   BookOpen,
@@ -17,6 +16,7 @@ import {
   Award,
   TrendingUp,
 } from "lucide-react"
+import { levelAPI, courseAPI } from "../../api" // Import the levelAPI
 
 const LevelDetailStudent = () => {
   const { levelId } = useParams()
@@ -25,182 +25,52 @@ const LevelDetailStudent = () => {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [userProgress, setUserProgress] = useState({
-    completedCourses: [1, 2],
-    currentCourse: 3,
-    totalXP: 1250,
+    completedCourses: [1], // Mock user completed courses, adjusted for the single course
+    currentCourse: 1, // Mock user current course, adjusted for the single course
+    totalXP: 1250, // Mock user total XP
   })
 
-  useEffect(() => {
-    const fetchLevelData = async () => {
-      // Simulate API call
-      setTimeout(() => {
-        // Mock level data
-        const levelData = {
-          1: {
-            id: 1,
-            title: "Beginner",
-            description: "Start your LSL journey with basic signs and greetings",
-            emoji: "🌱",
-            totalCourses: 8,
-            estimatedHours: 12,
-            difficulty: "Easy",
-            xpReward: 500,
-          },
-          2: {
-            id: 2,
-            title: "Elementary",
-            description: "Build on basics with everyday conversations",
-            emoji: "🌿",
-            totalCourses: 10,
-            estimatedHours: 18,
-            difficulty: "Easy",
-            xpReward: 750,
-          },
-        }
+useEffect(() => {
+  const fetchLevelAndCourseData = async () => {
+    setLoading(true)
+    try {
+      // Fetch level info
+      const levelResponse = await levelAPI.getById(levelId)
+      if (levelResponse.data) {
+        setLevel({
+          id: levelResponse.data.id,
+          title: levelResponse.data.name,
+          description: levelResponse.data.description || "Explore this exciting level!",
+          emoji: levelResponse.data.emoji || "✨",
+          is_paid: levelResponse.data.is_paid,
+          price: levelResponse.data.price,
+        })
+      }
 
-        // Mock courses data
-        const coursesData = {
-          1: [
-            {
-              id: 1,
-              title: "Basic Greetings",
-              description: "Learn essential greeting signs for daily interactions",
-              emoji: "👋",
-              chapters: 6,
-              duration: "45 min",
-              difficulty: "Easy",
-              xpReward: 100,
-              isCompleted: true,
-              isUnlocked: true,
-              completedChapters: 6,
-              skills: ["Hello", "Goodbye", "Nice to meet you", "How are you?"],
-            },
-            {
-              id: 2,
-              title: "Numbers 1-20",
-              description: "Master number signs from 1 to 20",
-              emoji: "🔢",
-              chapters: 4,
-              duration: "30 min",
-              difficulty: "Easy",
-              xpReward: 80,
-              isCompleted: true,
-              isUnlocked: true,
-              completedChapters: 4,
-              skills: ["Numbers 1-10", "Numbers 11-20", "Counting", "Age"],
-            },
-            {
-              id: 3,
-              title: "Family Members",
-              description: "Learn to sign family relationships",
-              emoji: "👨‍👩‍👧‍👦",
-              chapters: 5,
-              duration: "40 min",
-              difficulty: "Easy",
-              xpReward: 90,
-              isCompleted: false,
-              isUnlocked: true,
-              completedChapters: 2,
-              skills: ["Mother", "Father", "Sister", "Brother", "Grandparents"],
-            },
-            {
-              id: 4,
-              title: "Colors",
-              description: "Express colors in Lebanese Sign Language",
-              emoji: "🌈",
-              chapters: 4,
-              duration: "35 min",
-              difficulty: "Easy",
-              xpReward: 75,
-              isCompleted: false,
-              isUnlocked: true,
-              completedChapters: 0,
-              skills: ["Primary Colors", "Secondary Colors", "Describing Objects"],
-            },
-            {
-              id: 5,
-              title: "Basic Emotions",
-              description: "Share your feelings through signs",
-              emoji: "😊",
-              chapters: 6,
-              duration: "50 min",
-              difficulty: "Easy",
-              xpReward: 95,
-              isCompleted: false,
-              isUnlocked: false,
-              completedChapters: 0,
-              skills: ["Happy", "Sad", "Angry", "Excited", "Tired", "Confused"],
-            },
-            {
-              id: 6,
-              title: "Days & Time",
-              description: "Talk about time and days of the week",
-              emoji: "📅",
-              chapters: 5,
-              duration: "45 min",
-              difficulty: "Easy",
-              xpReward: 85,
-              isCompleted: false,
-              isUnlocked: false,
-              completedChapters: 0,
-              skills: ["Days of Week", "Months", "Time", "Yesterday/Today/Tomorrow"],
-            },
-            {
-              id: 7,
-              title: "Common Objects",
-              description: "Sign everyday items and objects",
-              emoji: "🏠",
-              chapters: 7,
-              duration: "55 min",
-              difficulty: "Easy",
-              xpReward: 105,
-              isCompleted: false,
-              isUnlocked: false,
-              completedChapters: 0,
-              skills: ["House Items", "School Items", "Personal Items", "Technology"],
-            },
-            {
-              id: 8,
-              title: "Basic Conversations",
-              description: "Put it all together in simple conversations",
-              emoji: "💬",
-              chapters: 8,
-              duration: "60 min",
-              difficulty: "Medium",
-              xpReward: 120,
-              isCompleted: false,
-              isUnlocked: false,
-              completedChapters: 0,
-              skills: ["Introductions", "Small Talk", "Asking Questions", "Responses"],
-            },
-          ],
-          2: [
-            {
-              id: 9,
-              title: "Daily Activities",
-              description: "Express daily routines and activities",
-              emoji: "🏃‍♂️",
-              chapters: 6,
-              duration: "50 min",
-              difficulty: "Easy",
-              xpReward: 110,
-              isCompleted: false,
-              isUnlocked: true,
-              completedChapters: 0,
-              skills: ["Morning Routine", "Work/School", "Exercise", "Hobbies"],
-            },
-            // Add more courses for level 2...
-          ],
-        }
+      // Fetch courses related to level
+      const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
+      const fetchedCourses = coursesResponse.data || []
 
-        setLevel(levelData[levelId])
-        setCourses(coursesData[levelId] || [])
-        setLoading(false)
-      }, 1000)
+      const augmentedCourses = fetchedCourses.map((course) => ({
+        ...course,
+        duration: `${course.duration || 10} min`,
+        emoji: "📘",
+        isCompleted: userProgress.completedCourses.includes(course.id),
+        isUnlocked: course.isUnlocked !== false,
+        completedChapters: course.id === userProgress.currentCourse ? 2 : 0,
+      }))
+      setCourses(augmentedCourses)
+    } catch (error) {
+      console.error("Failed to fetch level or course data:", error)
+      setLevel(null)
+      setCourses([])
+    } finally {
+      setLoading(false)
     }
+  }
 
-    fetchLevelData()
-  }, [levelId])
+  fetchLevelAndCourseData()
+}, [levelId, userProgress.completedCourses, userProgress.currentCourse])
 
   const getDifficultyColor = (difficulty) => {
     switch (difficulty) {
@@ -227,9 +97,14 @@ const LevelDetailStudent = () => {
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-8"></div>
             <div className="h-32 bg-gray-200 rounded-2xl mb-8"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-64 bg-gray-200 rounded-2xl"></div>
-              ))}
+              {[...Array(1)].map(
+                (
+                  _,
+                  i, // Adjusted for single course display
+                ) => (
+                  <div key={i} className="h-64 bg-gray-200 rounded-2xl"></div>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -256,6 +131,10 @@ const LevelDetailStudent = () => {
 
   const completedCoursesCount = courses.filter((course) => course.isCompleted).length
   const levelProgress = getProgressPercentage(completedCoursesCount, courses.length)
+
+  // Calculate total estimated hours and XP from the displayed courses
+  const totalEstimatedHours = courses.reduce((sum, course) => sum + (Number.parseInt(course.duration) || 0), 0)
+  const totalXPReward = courses.reduce((sum, course) => sum + (course.xpReward || 0), 0)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50 pt-20">
@@ -290,16 +169,25 @@ const LevelDetailStudent = () => {
                 <div className="flex flex-wrap gap-4 text-sm">
                   <div className="flex items-center space-x-2">
                     <BookOpen className="h-4 w-4" />
-                    <span>{level.totalCourses} Courses</span>
+                    <span>
+                      {courses.length} Course{courses.length !== 1 ? "s" : ""}
+                    </span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Clock className="h-4 w-4" />
-                    <span>{level.estimatedHours} Hours</span>
+                    <span>{totalEstimatedHours} min</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Star className="h-4 w-4" />
-                    <span>{level.xpReward} XP Total</span>
+                    <span>{totalXPReward} XP Total</span>
                   </div>
+                  {level.is_paid === 1 && ( // Conditionally display price
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium px-2 py-1 rounded-full bg-white bg-opacity-30">
+                        ${level.price}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -314,7 +202,7 @@ const LevelDetailStudent = () => {
                 ></div>
               </div>
               <div className="text-xs opacity-80 mt-2">
-                {completedCoursesCount} of {courses.length} courses
+                {completedCoursesCount} of {courses.length} course{courses.length !== 1 ? "s" : ""}
               </div>
             </div>
           </div>
@@ -364,7 +252,7 @@ const LevelDetailStudent = () => {
               </div>
             </div>
           </div>
-
+{/* 
           <div className="bg-white rounded-xl p-6 shadow-lg border border-orange-100">
             <div className="flex items-center space-x-3">
               <div className="p-3 bg-orange-100 rounded-full">
@@ -377,7 +265,7 @@ const LevelDetailStudent = () => {
                 <p className="text-sm text-gray-600">XP Earned</p>
               </div>
             </div>
-          </div>
+          </div> */}
         </motion.div>
 
         {/* Courses Grid */}
@@ -472,7 +360,7 @@ const LevelDetailStudent = () => {
                       <span className="text-sm font-medium text-gray-800">{course.duration}</span>
                     </div>
 
-                    <div className="flex items-center justify-between">
+                    {/* <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <TrendingUp className="h-4 w-4 text-gray-500" />
                         <span className="text-sm text-gray-600">Difficulty</span>
@@ -491,24 +379,24 @@ const LevelDetailStudent = () => {
                       </div>
                       <span className="text-sm font-medium text-gray-800">{course.xpReward} XP</span>
                     </div>
-                  </div>
+                  </div> */}
 
                   {/* Skills Preview */}
-                  <div className="mb-6">
+                  {/* <div className="mb-6">
                     <h4 className="text-sm font-semibold text-gray-700 mb-2">Skills you'll learn:</h4>
                     <div className="flex flex-wrap gap-1">
-                      {course.skills.slice(0, 2).map((skill, skillIndex) => (
+                      {(course.skills || []).slice(0, 2).map((skill, skillIndex) => (
                         <span key={skillIndex} className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full">
                           {skill}
                         </span>
                       ))}
-                      {course.skills.length > 2 && (
+                     {(course.skills || []).length > 2 && (
                         <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
                           +{course.skills.length - 2} more
                         </span>
                       )}
                     </div>
-                  </div>
+                  </div> */}
 
                   {/* Action Button */}
                   {course.isUnlocked ? (

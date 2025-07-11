@@ -2,7 +2,7 @@ import { Navigate } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 
-const ACCESS_TOKEN = "access_token";
+const ACCESS_TOKEN = "access";
 
 function ProtectedRoutes({ children }) {
   const { user, loading } = useContext(AuthContext);
@@ -27,8 +27,9 @@ function ProtectedRoutes({ children }) {
   if (loading || isAuthorized === null) {
     return <div>Loading...</div>;
   }
-
+  
   return isAuthorized ? children : <Navigate to="/login" replace />;
+  
 }
 
 export default ProtectedRoutes;

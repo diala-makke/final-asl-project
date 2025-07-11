@@ -9,20 +9,18 @@ const api = axios.create({
   },
 });
 
-// ✅ Request interceptor: add access token if available
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem(ACCESS_TOKEN);
-    console.log("🛠️ Adding Authorization header:", token);
-    console.log("🔗 Sending request to:", config.url);
-    console.log("🔑 Token:", token);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+
+  api.interceptors.request.use(
+    (config) => {
+      const token = localStorage.getItem(ACCESS_TOKEN) || sessionStorage.getItem(ACCESS_TOKEN);
+      console.log("🛠️ Adding Authorization header:", token);
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
 
 
 // ✅ Response interceptor: handle 401 unauthorized (redirect to login)
@@ -34,7 +32,7 @@ api.interceptors.response.use(
       sessionStorage.removeItem(ACCESS_TOKEN);
       localStorage.removeItem("user");
       sessionStorage.removeItem("user");
-      window.location.href = "/login";
+      // window.location.href = "/login";
     }
     return Promise.reject(error);
   }
@@ -76,13 +74,16 @@ export const userAPI = {
 // LEVEL APIS
 export const levelAPI = {
   getAll: () => api.get("api/levels"),
+    getById: (id) => api.get(`api/levels/${id}`),
   getCoursesByLevel: (levelId) => api.get(`api/levels/${levelId}/courses`),
+
 };
 
 // COURSE API
 export const courseAPI = {
   getAll: () => api.get("api/courses"),
   getById: (id) => api.get(`api/courses/${id}`),
+   getCoursesByLevel: (levelId) => api.get(`/api/courses/level/${levelId}`),
   create: (data) => api.post("api/courses", data),
   update: (id, data) => api.put(`api/courses/${id}`, data),
   delete: (id) => api.delete(`api/courses/${id}`),

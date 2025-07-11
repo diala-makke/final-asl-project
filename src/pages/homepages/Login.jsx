@@ -67,7 +67,7 @@ const Login = () => {
 
     // Store token based on rememberMe preference
     const storage = formData.rememberMe ? localStorage : sessionStorage;
-    storage.setItem("access_token", access_token);
+    storage.setItem("access", access_token);
 
     // Call the login function from context
     // Call login with user data from response

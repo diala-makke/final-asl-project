@@ -22,6 +22,8 @@ import {
   Video,
 } from "lucide-react"
 import NavbarAdmin from "./NavbarAdmin"
+import { courseAPI , levelAPI} from "../../api"
+
 
 const CoursesAdmin = () => {
   const navigate = useNavigate()
@@ -38,148 +40,70 @@ const CoursesAdmin = () => {
     totalStudents: 0,
   })
 
+const getLevelById = (levelId) => levels.find((level) => level.id === levelId);
+
+const isCourseInPaidLevel = (course) => {
+  const level = getLevelById(course.level_id);
+  return level?.is_paid;
+};
+
+const getLevelPrice = (course) => {
+  const level = getLevelById(course.level_id);
+  return level?.price || 0;
+};
+
+const getLevelName = (levelId) => {
+  const level = getLevelById(levelId);
+  return level?.name || "Unknown";
+};
+
+
   // Mock data - replace with actual API calls
-  useEffect(() => {
-    const mockLevels = [
-      { id: 1, name: "Beginner", description: "Start your LSL journey" },
-      { id: 2, name: "Intermediate", description: "Build on your basics" },
-      { id: 3, name: "Advanced", description: "Master complex concepts" },
-      { id: 4, name: "Expert", description: "Professional level skills" },
-    ]
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const [coursesRes, levelsRes] = await Promise.all([
+        courseAPI.getAll(),
+        levelAPI.getAll()
+      ]);
 
-    const mockCourses = [
-      {
-        id: 1,
-        title: "Lebanese Sign Language Fundamentals",
-        description: "Learn the basics of Lebanese Sign Language including alphabet, numbers, and common phrases.",
-        level_id: 1,
-        instructor: "Dr. Ahmad Khalil",
-        is_paid: false,
-        price: 0,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "8h 30m",
-        lessons: 24,
-        videos: 45,
-        students: 1247,
-        rating: 4.8,
-        created_at: "2024-01-15T09:00:00Z",
-        updated_at: "2024-01-15T09:00:00Z",
-        status: "published",
-        order: 1,
-      },
-      {
-        id: 2,
-        title: "Conversational LSL",
-        description: "Master everyday conversations and social interactions in Lebanese Sign Language.",
-        level_id: 1,
-        instructor: "Prof. Layla Mansour",
-        is_paid: true,
-        price: 89.99,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "12h 15m",
-        lessons: 32,
-        videos: 68,
-        students: 543,
-        rating: 4.9,
-        created_at: "2024-01-14T14:30:00Z",
-        updated_at: "2024-01-14T14:30:00Z",
-        status: "published",
-        order: 2,
-      },
-      {
-        id: 3,
-        title: "Advanced Grammar & Syntax",
-        description: "Deep dive into complex grammatical structures and advanced syntax patterns.",
-        level_id: 2,
-        instructor: "Dr. Omar Hassan",
-        is_paid: true,
-        price: 129.99,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "15h 45m",
-        lessons: 28,
-        videos: 52,
-        students: 324,
-        rating: 4.7,
-        created_at: "2024-01-13T19:00:00Z",
-        updated_at: "2024-01-13T19:00:00Z",
-        status: "published",
-        order: 1,
-      },
-      {
-        id: 4,
-        title: "Cultural Context in LSL",
-        description: "Understanding cultural nuances and context in Lebanese Sign Language communication.",
-        level_id: 2,
-        instructor: "Ms. Fatima Ali",
-        is_paid: false,
-        price: 0,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "6h 20m",
-        lessons: 18,
-        videos: 35,
-        students: 789,
-        rating: 4.6,
-        created_at: "2024-01-12T10:15:00Z",
-        updated_at: "2024-01-12T10:15:00Z",
-        status: "draft",
-        order: 2,
-      },
-      {
-        id: 5,
-        title: "Professional LSL Interpretation",
-        description: "Advanced interpretation skills for professional and formal settings.",
-        level_id: 3,
-        instructor: "Dr. Hassan Mahmoud",
-        is_paid: true,
-        price: 199.99,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "20h 30m",
-        lessons: 35,
-        videos: 78,
-        students: 156,
-        rating: 4.9,
-        created_at: "2024-01-11T16:45:00Z",
-        updated_at: "2024-01-11T16:45:00Z",
-        status: "published",
-        order: 1,
-      },
-      {
-        id: 6,
-        title: "LSL for Medical Professionals",
-        description: "Specialized vocabulary and communication for healthcare settings.",
-        level_id: 3,
-        instructor: "Dr. Sarah Ahmed",
-        is_paid: true,
-        price: 149.99,
-        thumbnail: "/placeholder.svg?height=200&width=300",
-        duration: "18h 15m",
-        lessons: 30,
-        videos: 65,
-        students: 234,
-        rating: 4.8,
-        created_at: "2024-01-10T08:30:00Z",
-        updated_at: "2024-01-10T08:30:00Z",
-        status: "published",
-        order: 2,
-      },
-    ]
+      const fetchedCourses = coursesRes.data;
+      const fetchedLevels = levelsRes.data;
+console.log("Levels fetched:", fetchedLevels);
+console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevelById(c.level_id)));
 
-    setLevels(mockLevels)
-    setCourses(mockCourses)
+      setCourses(fetchedCourses);
+      setLevels(fetchedLevels);
 
-    // Calculate stats
-    const totalCourses = mockCourses.length
-    const freeCourses = mockCourses.filter((course) => !course.is_paid).length
-    const paidCourses = mockCourses.filter((course) => course.is_paid).length
-    const totalStudents = mockCourses.reduce((sum, course) => sum + course.students, 0)
+      // Calculate stats correctly based on level
+      const freeCourses = fetchedCourses.filter((course) => {
+        const level = fetchedLevels.find((l) => l.id === course.level_id);
+        return level && !level.is_paid;
+      }).length;
 
-    setStats({
-      totalCourses,
-      freeCourses,
-      paidCourses,
-      totalStudents,
-    })
-  }, [])
+      const paidCourses = fetchedCourses.filter((course) => {
+        const level = fetchedLevels.find((l) => l.id === course.level_id);
+        return level && level.is_paid;
+      }).length;
+
+      const totalStudents = fetchedCourses.reduce((sum, course) => sum + (course.students || 0), 0);
+
+      setStats({
+        totalCourses: fetchedCourses.length,
+        freeCourses,
+        paidCourses,
+        totalStudents,
+      });
+
+    } catch (err) {
+      console.error("Failed to fetch data:", err);
+    }
+  };
+
+  fetchData();
+}, []);
+
+
 
   // Filter and search courses
   const filteredCourses = courses.filter((course) => {
@@ -231,10 +155,7 @@ const CoursesAdmin = () => {
     }
   }
 
-  const getLevelName = (levelId) => {
-    const level = levels.find((l) => l.id === levelId)
-    return level?.name || "Unknown"
-  }
+
 
   const getLevelColor = (levelId) => {
     const colors = {
@@ -284,7 +205,7 @@ const CoursesAdmin = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
 
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
@@ -351,8 +272,8 @@ const CoursesAdmin = () => {
                     className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
                   >
                     <option value="">All Levels</option>
-                    {levels.map((level) => (
-                      <option key={level.id} value={level.id}>
+                  {levels.map((level, index) => (
+                      <option key={level?.id || `level-${index}`} value={level.id}>
                         {level.name}
                       </option>
                     ))}
@@ -399,30 +320,32 @@ const CoursesAdmin = () => {
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium border ${getLevelColor(course.level_id)}`}
                       >
-                        {getLevelName(course.level_id)}
+                       Level {getLevelName(course.level_id)}
                       </span>
-                      <span
+                      {/* <span
                         className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(course.status)}`}
                       >
                         {course.status}
+                      </span> */}
+                    </div>
+                <div className="absolute top-4 right-4">
+                    {isCourseInPaidLevel(course) ? (
+                      <span className="bg-purple-600 text-white px-2 py-1 rounded-full text-xs font-medium">
+                       In Paid level :(${getLevelPrice(course)})
                       </span>
-                    </div>
-                    <div className="absolute top-4 right-4">
-                      {course.is_paid ? (
-                        <span className="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium">
-                          ${course.price}
-                        </span>
-                      ) : (
-                        <span className="bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-medium">FREE</span>
-                      )}
-                    </div>
+                    ) : (
+                      <span className="bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+                       In Free level
+                      </span>
+                    )}
+                  </div>
                   </div>
 
                   {/* Course Content */}
                   <div className="p-6">
                     <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-2">{course.title}</h3>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{course.description}</p>
-                    <p className="text-sm text-purple-600 font-medium mb-4">by {course.instructor}</p>
+                    {/* <p className="text-sm text-purple-600 font-medium mb-4">by {course.instructor}</p> */}
 
                     {/* Course Stats */}
                     <div className="grid grid-cols-2 gap-4 mb-4 text-xs text-gray-500">

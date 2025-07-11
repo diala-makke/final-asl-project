@@ -30,6 +30,7 @@
     ArrowRight,
     } from "lucide-react"
 import { AuthContext } from "../../context/AuthContext";
+import axios from "axios";
 
     const CourseBuilder = ({ userRole = "admin" }) => {
 
@@ -93,13 +94,10 @@ const fetchLevels = async () => {
   try {
     const res = await levelAPI.getAll();
     console.log("Levels from API:", res.data); // ["one", "two"]
-    const wrapped = res.data.map((name, index) => ({
-      id: index + 1,
-      name,
-      is_paid: false,
-      price: 0
-    }));
-    setLevels(wrapped);
+       setLevels(res.data); // ✅ Keep the full objects
+
+
+
   } catch (err) {
     console.error("Failed to fetch levels:", err);
   }
@@ -145,11 +143,11 @@ const handleCourseSubmit = async (e) => {
   }
 console.log("User info:", user);
 
-  if (![1, 2].includes(user.role_id)) {
-    console.error("Unauthorized. Only admin or instructor can create courses.");
-    alert("Only admin or instructor can create courses.");
-    return;
-  }
+//   if (![1, 2].includes(user.role_id)) {
+//     console.error("Unauthorized. Only admin or instructor can create courses.");
+//     alert("Only admin or instructor can create courses.");
+//     return;
+//   }
 
   try {
     const courseData = {
@@ -162,7 +160,7 @@ console.log("User info:", user);
 
     const res = await courseAPI.create(courseData);
     const newCourse = res.data;
-console.log("User info:", user);
+    console.log("User info:", user);
 
     setCourses([...courses, newCourse]);
     setCourseForm({ title: "", description: "", level_id: "", duration: 1 });
@@ -184,7 +182,9 @@ console.log("User info:", user);
     const lessonData = {
       ...lessonForm,
       course_id: selectedCourse.id,
+      
     };
+    delete lessonData.video_id;
     const res = await lessonAPI.create(lessonData);
     const newLesson = res.data;
     setLessons([...lessons, newLesson]);
@@ -202,33 +202,37 @@ console.log("User info:", user);
   }
 };
 
-   const handleVideoSubmit = async (e) => {
+ const handleVideoSubmit = async (e) => {
   e.preventDefault();
+
   try {
     for (const form of videoForms) {
-      if (form.video_file) {
-        await simulateFileUpload(form.id, form.video_file);
+      const hasFile = !!form.video_file;
+      const formData = new FormData();
+
+      formData.append("lesson_id", selectedLesson.id);
+      formData.append("title", form.title);
+      formData.append("description", form.description || "");
+      formData.append("duration_minutes", form.duration_minutes || 0);
+      formData.append("order", form.order || 1);
+
+      if (hasFile) {
+        formData.append("video_file", form.video_file);
+      } else if (form.video_url) {
+        formData.append("video_url", form.video_url); // In case backend accepts it
       }
 
-      const videoData = {
-        title: form.title,
-        description: form.description,
-        video_url: form.video_file
-          ? `uploads/videos/${form.video_file.name}`
-          : form.video_url,
-        duration_minutes: form.duration_minutes,
-        order: form.order,
-        lesson_id: selectedLesson.id,
-      };
-
-      await videoAPI.create(videoData);
+      const res = await videoAPI.create(formData);
+      console.log("Uploaded video:", res.data);
     }
 
     setShowCoursePreview(true);
   } catch (err) {
-    console.error("Error uploading videos:", err);
+    console.error("Error uploading videos:", err.response?.data || err);
+    alert("Video upload failed. Please check if all fields are filled correctly.");
   }
 };
+
 
     const simulateFileUpload = (formId, file) => {
         return new Promise((resolve) => {
@@ -275,18 +279,20 @@ console.log("User info:", user);
         order: index + 1,
         }))
         setVideoForms(reorderedForms)
-    }
+    }   
 
-    const updateVideoForm = (id, field, value) => {
-        setVideoForms(videoForms.map((form) => (form.id === id ? { ...form, [field]: value } : form)))
-    }
+   const updateVideoForm = (id, field, value) => {
+  setVideoForms((prev) =>
+    prev.map((form) => (form.id === id ? { ...form, [field]: value } : form))
+  );
+};
 
-    const handleFileUpload = (id, file) => {
-        if (file && file.type.startsWith("video/")) {
-        updateVideoForm(id, "video_file", file)
-        updateVideoForm(id, "video_url", "") // Clear URL when file is selected
-        }
-    }
+    const handleFileUpload = (formId, file) => {
+    updateVideoForm(formId, "video_file", file);
+    };
+
+
+
 
     const handleDragEnd = (result) => {
         if (!result.destination) return
@@ -414,13 +420,22 @@ console.log("User info:", user);
                 >
                     Create Another Course
                 </button>
-                <button
-                    onClick={() => (window.location.href = "/courses")}
-                    className="bg-gradient-to-r from-blue-600 to-indigo-500 text-white px-6 py-2 rounded-lg font-medium hover:shadow-lg transition-all flex items-center"
+               <button
+                onClick={() => {
+                    if (user?.role_id === 1) {
+                    window.location.href = "/admin/course-admin";
+                    } else if (user?.role_id === 2) {
+                    window.location.href = "/instructor/courses";
+                    } else {
+                    window.location.href = "/courses";
+                    }
+                }}
+                className="bg-gradient-to-r from-blue-600 to-indigo-500 text-white px-6 py-2 rounded-lg font-medium hover:shadow-lg transition-all flex items-center"
                 >
-                    <Eye className="h-4 w-4 mr-2" />
-                    View All Courses
+                <Eye className="h-4 w-4 mr-2" />
+                View All Courses
                 </button>
+
                 </div>
             </motion.div>
             </div>
@@ -519,26 +534,30 @@ console.log("User info:", user);
                  <div className="mb-6">
                     <h3 className="font-medium text-gray-700 mb-3">Existing Levels</h3>
                     <div className="grid grid-cols-1 gap-2">
-                        {levels.map((level, index) => (
-                        <div
-                            key={`${level.id || "temp"}-${index}`}
-                            className={`p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                            selectedLevel?.id === level.id
-                                ? "border-blue-500 bg-blue-50"
-                                : "border-gray-200 hover:border-blue-300"
-                            }`}
-                            onClick={() => {
-                            setSelectedLevel(level);
-                            setCourseForm((prev) => ({ ...prev, level_id: level.id }));
-                            }}
-                        >
-                            <h4 className="font-medium text-gray-800">{level.name}</h4>
-                            <p className="text-xs text-gray-500">
-                            {level.is_paid ? `Paid ($${level.price})` : "Free"} –{" "}
-                            {courses.filter((c) => c.level_id === level.id).length} courses
-                            </p>
-                        </div>
-                        ))}
+            <div className="grid grid-cols-1 gap-2">
+                            {levels.map((level) => (
+                                <div
+                                key={level.id}
+                                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                                    selectedLevel?.id === level.id
+                                    ? "border-blue-500 bg-blue-100"
+                                    : "border-gray-200 hover:border-blue-300"
+                                }`}
+                                onClick={() => {
+                                    setSelectedLevel(level);
+                                    setCourseForm((prev) => ({ ...prev, level_id: level.id }));
+                                }}
+                                >
+                                <h4 className="text-lg font-semibold text-gray-800">{level.name}</h4>
+                                <p className="text-sm text-gray-600">
+                                    {Number(level.is_paid) === 1 ? `Paid ($${level.price})` : "Free"} –{" "}
+                                    {courses.filter((c) => c.level_id === level.id).length} courses
+                                </p>
+                                </div>
+                            ))}
+                            </div>
+
+
                     </div>
                     </div>
 
@@ -809,25 +828,29 @@ console.log("User info:", user);
                                         <div className="flex items-center justify-center w-full">
                                         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
                                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                            {form.video_file ? (
-                                            <>
-                                                <video
-                                                src={URL.createObjectURL(form.video_file)}
-                                                controls
-                                                className="w-full h-48 rounded-lg object-cover mb-2 shadow"
-                                                />
-                                                <p className="text-sm text-green-600 font-medium">{form.video_file.name}</p>
-                                                <p className="text-xs text-gray-500">{(form.video_file.size / (1024 * 1024)).toFixed(2)} MB</p>
-                                            </>
-                                            ) : (
-                                            <>
-                                                <Upload className="w-8 h-8 mb-2 text-gray-400" />
-                                                <p className="mb-2 text-sm text-gray-500">
-                                                <span className="font-semibold">Click to upload video</span>
-                                                </p>
-                                                <p className="text-xs text-gray-500">MP4, AVI, MOV (MAX. 100MB)</p>
-                                            </>
-                                            )}
+                                  {form.video_file ? (
+                                    <video
+                                        src={URL.createObjectURL(form.video_file)}
+                                        controls
+                                        className="w-full h-48 rounded-lg object-cover mb-2 shadow"
+                                    />
+                                    ) : form.video_url ? (
+                                    <video
+                                        src={form.video_url}
+                                        controls
+                                        className="w-full h-48 rounded-lg object-cover mb-2 shadow"
+                                    />
+                                    ) : (
+                                    <>
+                                        <Upload className="w-8 h-8 mb-2 text-gray-400" />
+                                        <p className="mb-2 text-sm text-gray-500">
+                                        <span className="font-semibold">Click to upload video</span>
+                                        </p>
+                                        <p className="text-xs text-gray-500">MP4, AVI, MOV (MAX. 100MB)</p>
+                                    </>
+                                    )}
+
+
 
                                             </div>
                                             <input
@@ -852,19 +875,7 @@ console.log("User info:", user);
                                         </div>
                                         )}
 
-                                        <div className="text-center text-gray-500 text-sm">OR</div>
-
-                                        <input
-                                        type="url"
-                                        placeholder="Video URL (YouTube, Vimeo, etc.)"
-                                        value={form.video_url}
-                                        onChange={(e) => {
-                                            updateVideoForm(form.id, "video_url", e.target.value)
-                                            if (e.target.value) updateVideoForm(form.id, "video_file", null)
-                                        }}
-                                        className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                                        disabled={!!form.video_file}
-                                        />
+                                      
                                     </div>
 
                                     <textarea
