@@ -360,7 +360,7 @@ useEffect(() => {
                       <span className="text-sm font-medium text-gray-800">{course.duration}</span>
                     </div>
 
-                    {/* <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <TrendingUp className="h-4 w-4 text-gray-500" />
                         <span className="text-sm text-gray-600">Difficulty</span>
@@ -379,7 +379,7 @@ useEffect(() => {
                       </div>
                       <span className="text-sm font-medium text-gray-800">{course.xpReward} XP</span>
                     </div>
-                  </div> */}
+                  </div>
 
                   {/* Skills Preview */}
                   {/* <div className="mb-6">
