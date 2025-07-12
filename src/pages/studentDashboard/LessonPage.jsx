@@ -5,6 +5,8 @@
     import NavbarStudent from "../../components/studentComponent/NavbarStudent"
     import QASection from "../../components/common/QASection"
     import ReviewsSection from "../../components/common/ReviewsSection"
+    import { videoAPI, commentAPI } from "../../api" // make sure this is correctly imported
+
 
     const LessonsPage = () => {
     const { lessonId } = useParams()
@@ -16,151 +18,136 @@
     const [course, setCourse] = useState(null)
     const [chapter, setChapter] = useState(null)
     const [loading, setLoading] = useState(true)
-    const location = useLocation;
+    // const location = useLocation();
 
     // Sample course data with chapters and lessons
-    const sampleCourse = {
-        id: 1,
-        title: "Introduction to Lebanese Sign Language",
-        unitNumber: 1,
-        totalChapters: 15,
-        icon: "👋",
-        chapters: [
-        {
-            id: 1,
-            chapterNumber: 1,
-            title: "Hello and welcome",
-            description: "Learn basic greetings and introductions in Lebanese Sign Language",
-            totalLessons: 5,
-            completedLessons: 2,
-            isLocked: false,
-            lessons: [
-            {
-                id: 1,
-                title: "Welcome to Lebanese Sign Language",
-                duration: "3:45",
-                type: "video",
-                isCompleted: true,
-                videoUrl: "/placeholder-video.mp4",
-                description: "Introduction to the course and what you'll learn",
-            },
-            {
-                id: 2,
-                title: "Basic Hand Positions",
-                duration: "5:20",
-                type: "video",
-                isCompleted: true,
-                videoUrl: "/placeholder-video.mp4",
-                description: "Learn the fundamental hand positions for signing",
-            },
-            {
-                id: 3,
-                title: "Hello and Goodbye Signs",
-                duration: "4:15",
-                type: "video",
-                isCompleted: false,
-                videoUrl: "/placeholder-video.mp4",
-                description: "Practice common greeting signs",
-            },
-            {
-                id: 4,
-                title: "Practice Session",
-                duration: "6:30",
-                type: "practice",
-                isCompleted: false,
-                description: "Interactive practice with greeting signs",
-            },
-            {
-                id: 5,
-                title: "Chapter Quiz",
-                duration: "10:00",
-                type: "quiz",
-                isCompleted: false,
-                description: "Test your knowledge of basic greetings",
-            },
-            ],
-        },
-        {
-            id: 2,
-            chapterNumber: 2,
-            title: "Start a conversation",
-            description: "Learn how to initiate and maintain conversations",
-            totalLessons: 6,
-            completedLessons: 0,
-            isLocked: true,
-            lessons: [],
-        },
-        ],
-    }
+    // const sampleCourse = {
+    //     id: 1,
+    //     title: "Introduction to Lebanese Sign Language",
+    //     unitNumber: 1,
+    //     totalChapters: 15,
+    //     icon: "👋",
+    //     chapters: [
+    //     {
+    //         id: 1,
+    //         chapterNumber: 1,
+    //         title: "Hello and welcome",
+    //         description: "Learn basic greetings and introductions in Lebanese Sign Language",
+    //         totalLessons: 5,
+    //         completedLessons: 2,
+    //         isLocked: false,
+    //         lessons: [
+    //         {
+    //             id: 1,
+    //             title: "Welcome to Lebanese Sign Language",
+    //             duration: "3:45",
+    //             type: "video",
+    //             isCompleted: true,
+    //             videoUrl: "/placeholder-video.mp4",
+    //             description: "Introduction to the course and what you'll learn",
+    //         },
+    //         {
+    //             id: 2,
+    //             title: "Basic Hand Positions",
+    //             duration: "5:20",
+    //             type: "video",
+    //             isCompleted: true,
+    //             videoUrl: "/placeholder-video.mp4",
+    //             description: "Learn the fundamental hand positions for signing",
+    //         },
+    //         {
+    //             id: 3,
+    //             title: "Hello and Goodbye Signs",
+    //             duration: "4:15",
+    //             type: "video",
+    //             isCompleted: false,
+    //             videoUrl: "/placeholder-video.mp4",
+    //             description: "Practice common greeting signs",
+    //         },
+    //         {
+    //             id: 4,
+    //             title: "Practice Session",
+    //             duration: "6:30",
+    //             type: "practice",
+    //             isCompleted: false,
+    //             description: "Interactive practice with greeting signs",
+    //         },
+    //         {
+    //             id: 5,
+    //             title: "Chapter Quiz",
+    //             duration: "10:00",
+    //             type: "quiz",
+    //             isCompleted: false,
+    //             description: "Test your knowledge of basic greetings",
+    //         },
+    //         ],
+    //     },
+    //     {
+    //         id: 2,
+    //         chapterNumber: 2,
+    //         title: "Start a conversation",
+    //         description: "Learn how to initiate and maintain conversations",
+    //         totalLessons: 6,
+    //         completedLessons: 0,
+    //         isLocked: true,
+    //         lessons: [],
+    //     },
+    //     ],
+    // }
     console.log("lessonId from URL:", lessonId)
-
 
 useEffect(() => {
   const fetchLessonData = async () => {
     try {
       setLoading(true)
 
-      // Simulated mock data (normally this would come from your backend)
-      const mockLessons = [
-        {
-          id: "1",
-          title: "Welcome to Lebanese Sign Language",
-          duration: "3:45",
-          type: "video",
-          isCompleted: true,
-          videoUrl: "/placeholder-video.mp4",
-          description: "Introduction to the course and what you'll learn",
-          chapter: {
-            id: 1,
-            title: "Hello and welcome",
-            chapterNumber: 1,
-            completedLessons: 2,
-            totalLessons: 5,
-            course: {
-              id: 1,
-              title: "Introduction to Lebanese Sign Language"
-            },
-            lessons: [
-              // Same lesson list here for sidebar
-            ]
-          }
-        },
-        {
-          id: "2",
-          title: "Basic Hand Positions",
-          duration: "5:20",
-          type: "video",
-          isCompleted: true,
-          videoUrl: "/placeholder-video.mp4",
-          description: "Learn the fundamental hand positions for signing",
-          chapter: {
-            id: 1,
-            title: "Hello and welcome",
-            chapterNumber: 1,
-            completedLessons: 2,
-            totalLessons: 5,
-            course: {
-              id: 1,
-              title: "Introduction to Lebanese Sign Language"
-            },
-            lessons: []
-          }
-        }
-      ]
+      // Step 1: Fetch videos related to this lesson
+      const response = await videoAPI.getByLesson(lessonId)
+      console.log(response.data)
+      const videos = response.data // make sure this structure matches your backend response
 
-     const foundLesson = mockLessons.find((lesson) => String(lesson.id) === String(lessonId))
-
-console.log("lessonId from URL:", lessonId)
-
-      if (!foundLesson) {
-        throw new Error("Lesson not found")
+      if (!videos || videos.length === 0) {
+        throw new Error("No videos found")
       }
 
-      setCurrentLesson(foundLesson)
-      setChapter(foundLesson.chapter)
-      setCourse(foundLesson.chapter.course)
+      const firstVideo = videos[0]
+
+      // Step 2: Construct lesson format and state
+      const formattedLesson = {
+        id: firstVideo.id,
+        title: firstVideo.title,
+        description: firstVideo.description,
+        duration: `${firstVideo.duration_minutes}:00`,
+        videoUrl: firstVideo.video_url,
+        type: "video",
+        isCompleted: false,
+        chapter: {
+          id: firstVideo.lesson_id,
+          title: "Lesson Title", // Optional if not from API
+          chapterNumber: 1,
+          completedLessons: 0,
+          totalLessons: videos.length,
+          course: {
+            id: 1,
+            title: "Course Title", // Optional
+          },
+          lessons: videos.map((v) => ({
+            id: v.id,
+            title: v.title,
+            duration: `${v.duration_minutes}:00`,
+            type: "video",
+            videoUrl: v.video_url,
+            description: v.description,
+            isCompleted: false
+          }))
+        }
+      }
+
+      setCurrentLesson(formattedLesson)
+      setChapter(formattedLesson.chapter)
+      setCourse(formattedLesson.chapter.course)
     } catch (error) {
-      console.error("Failed to load mock lesson:", error)
+      console.error("Error loading video data", error)
     } finally {
       setLoading(false)
     }
@@ -247,52 +234,13 @@ console.log("lessonId from URL:", lessonId)
                 <div className="lg:col-span-2">
                 <div className="bg-black rounded-lg mb-6 aspect-video relative overflow-hidden">
                     {currentLesson ? (
-                    <div className="relative w-full h-full">
-                        {/* Video placeholder */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
-                        <div className="text-center text-white">
-                            <div className="text-6xl mb-4">🎥</div>
-                            <h3 className="text-xl font-semibold mb-2">{currentLesson.title}</h3>
-                            <p className="text-gray-300 mb-4">{currentLesson.description}</p>
-                            <p className="text-sm text-gray-400">Duration: {currentLesson.duration}</p>
-                        </div>
-                        </div>
+                        <video
+                        controls
+                        autoPlay={isPlaying}
+                        className="w-full h-full object-cover"
+                        src={`http://localhost:8000`+ currentLesson.videoUrl}
+                        />
 
-                        {/* Video Controls */}
-                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-4">
-                            <button
-                                onClick={togglePlayPause}
-                                className="w-12 h-12 bg-orange-600 rounded-full flex items-center justify-center hover:bg-orange-700 transition-colors"
-                            >
-                                {isPlaying ? (
-                                <Pause className="w-6 h-6 text-white" />
-                                ) : (
-                                <Play className="w-6 h-6 text-white ml-1" />
-                                )}
-                            </button>
-                            <div className="text-white text-sm">0:00 / {currentLesson.duration}</div>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                            <button className="p-2 text-white hover:bg-white/20 rounded">
-                                <Volume2 className="w-5 h-5" />
-                            </button>
-                            <button className="p-2 text-white hover:bg-white/20 rounded">
-                                <Settings className="w-5 h-5" />
-                            </button>
-                            <button className="p-2 text-white hover:bg-white/20 rounded">
-                                <Maximize className="w-5 h-5" />
-                            </button>
-                            </div>
-                        </div>
-
-                        {/* Progress Bar */}
-                        <div className="w-full bg-white/30 rounded-full h-1 mt-4">
-                            <div className="bg-orange-600 h-1 rounded-full w-1/3"></div>
-                        </div>
-                        </div>
-                    </div>
                     ) : (
                     <div className="flex items-center justify-center h-full text-white">
                         <div className="text-center">

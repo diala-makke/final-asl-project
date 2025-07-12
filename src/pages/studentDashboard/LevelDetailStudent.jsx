@@ -25,10 +25,11 @@ const LevelDetailStudent = () => {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [userProgress, setUserProgress] = useState({
-    completedCourses: [1], // Mock user completed courses, adjusted for the single course
-    currentCourse: 1, // Mock user current course, adjusted for the single course
-    totalXP: 1250, // Mock user total XP
-  })
+  completedCourses: [1],
+  currentCourse: null,
+  totalXP: 1250,
+})
+
 
 useEffect(() => {
   const fetchLevelAndCourseData = async () => {
@@ -50,13 +51,11 @@ useEffect(() => {
       // Fetch courses related to level
       const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
       const fetchedCourses = coursesResponse.data || []
-
-    const augmentedCourses = fetchedCourses.map((course, index) => {
+      
+const augmentedCourses = fetchedCourses.map((course, index) => {
   const isCompleted = userProgress.completedCourses.includes(course.id)
 
-  // The first course is always unlocked
-  const isUnlocked =
-    index === 0 || userProgress.completedCourses.includes(fetchedCourses[index - 1].id)
+  const isUnlocked = true // 🔓 Force unlock all courses
 
   return {
     ...course,
@@ -64,11 +63,23 @@ useEffect(() => {
     emoji: "📘",
     isCompleted,
     isUnlocked,
-    completedChapters: course.id === userProgress.currentCourse ? 2 : 0,
+    completedChapters: 0,
   }
 })
 
+
+const firstUnlocked = augmentedCourses.find((course) => course.isUnlocked)
+if (firstUnlocked) {
+  setUserProgress((prev) => ({
+    ...prev,
+    currentCourse: firstUnlocked.id,
+  }))
+}
       setCourses(augmentedCourses)
+
+      // After setCourses(augmentedCourses)
+
+
     } catch (error) {
       console.error("Failed to fetch level or course data:", error)
       setLevel(null)

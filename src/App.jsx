@@ -30,7 +30,7 @@ import LevelExam from "./pages/studentDashboard/LevelExam";
 import Certificate from "./pages/studentDashboard/Certificate";
 import ProfileStudent from "./components/studentComponent/ProfileStudent";
 import AnnouncementsStudent from "./components/studentComponent/AnnouncementsStudent";
-import ChatStudent from "./pages/studentDashboard/ChatStudent";
+// import ChatStudent from "./pages/studentDashboard/ChatStudent";
 import LessonsPage from "./pages/studentDashboard/LessonPage";
 
 // Admin Pages
@@ -108,7 +108,7 @@ const AppContent = () => {
           <Route path="/student/dashboard" element={<ProtectedRoutes allowedRoles={["student"]}><DashboardStudent /></ProtectedRoutes>} />
           <Route path="/student/profile" element={<ProtectedRoutes allowedRoles={["student"]}><ProfileStudent /></ProtectedRoutes>} />
           <Route path="/student/announcements" element={<ProtectedRoutes allowedRoles={["student"]}><AnnouncementsStudent /></ProtectedRoutes>} />
-          <Route path="/student/chat" element={<ProtectedRoutes allowedRoles={["student"]}><ChatStudent /></ProtectedRoutes>} />
+          {/* <Route path="/student/chat" element={<ProtectedRoutes allowedRoles={["student"]}><ChatStudent /></ProtectedRoutes>} /> */}
           <Route path="/student/levels" element={<ProtectedRoutes allowedRoles={["student"]}><LevelsStudent /></ProtectedRoutes>} />
           <Route path="/student/levels/:levelId" element={<ProtectedRoutes allowedRoles={["student"]}><LevelDetailStudent /></ProtectedRoutes>} />
           <Route path="/student/courses/:courseId" element={<ProtectedRoutes allowedRoles={["student"]}><CourseDetailStudent /></ProtectedRoutes>} />
