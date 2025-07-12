@@ -1,11 +1,14 @@
 
-    import { useState, useEffect, useLocation } from "react"
-    import { useParams, useNavigate } from "react-router-dom"
+    import { useState, useEffect, useRef } from "react"
+    import { useParams, useNavigate, useLocation } from "react-router-dom"
     import { ArrowLeft, Play, Pause, Volume2, Settings, Maximize, BookOpen, MessageCircle, Star } from "lucide-react"
     import NavbarStudent from "../../components/studentComponent/NavbarStudent"
     import QASection from "../../components/common/QASection"
     import ReviewsSection from "../../components/common/ReviewsSection"
+    import VideoPlaylist from "../../components/studentComponent/VideoPlaylist"
+
     import { videoAPI, commentAPI } from "../../api" // make sure this is correctly imported
+
 
 
     const LessonsPage = () => {
@@ -18,82 +21,89 @@
     const [course, setCourse] = useState(null)
     const [chapter, setChapter] = useState(null)
     const [loading, setLoading] = useState(true)
-    // const location = useLocation();
+    const location = useLocation();
 
-    // Sample course data with chapters and lessons
-    // const sampleCourse = {
-    //     id: 1,
-    //     title: "Introduction to Lebanese Sign Language",
-    //     unitNumber: 1,
-    //     totalChapters: 15,
-    //     icon: "👋",
-    //     chapters: [
-    //     {
-    //         id: 1,
-    //         chapterNumber: 1,
-    //         title: "Hello and welcome",
-    //         description: "Learn basic greetings and introductions in Lebanese Sign Language",
-    //         totalLessons: 5,
-    //         completedLessons: 2,
-    //         isLocked: false,
-    //         lessons: [
-    //         {
-    //             id: 1,
-    //             title: "Welcome to Lebanese Sign Language",
-    //             duration: "3:45",
-    //             type: "video",
-    //             isCompleted: true,
-    //             videoUrl: "/placeholder-video.mp4",
-    //             description: "Introduction to the course and what you'll learn",
-    //         },
-    //         {
-    //             id: 2,
-    //             title: "Basic Hand Positions",
-    //             duration: "5:20",
-    //             type: "video",
-    //             isCompleted: true,
-    //             videoUrl: "/placeholder-video.mp4",
-    //             description: "Learn the fundamental hand positions for signing",
-    //         },
-    //         {
-    //             id: 3,
-    //             title: "Hello and Goodbye Signs",
-    //             duration: "4:15",
-    //             type: "video",
-    //             isCompleted: false,
-    //             videoUrl: "/placeholder-video.mp4",
-    //             description: "Practice common greeting signs",
-    //         },
-    //         {
-    //             id: 4,
-    //             title: "Practice Session",
-    //             duration: "6:30",
-    //             type: "practice",
-    //             isCompleted: false,
-    //             description: "Interactive practice with greeting signs",
-    //         },
-    //         {
-    //             id: 5,
-    //             title: "Chapter Quiz",
-    //             duration: "10:00",
-    //             type: "quiz",
-    //             isCompleted: false,
-    //             description: "Test your knowledge of basic greetings",
-    //         },
-    //         ],
-    //     },
-    //     {
-    //         id: 2,
-    //         chapterNumber: 2,
-    //         title: "Start a conversation",
-    //         description: "Learn how to initiate and maintain conversations",
-    //         totalLessons: 6,
-    //         completedLessons: 0,
-    //         isLocked: true,
-    //         lessons: [],
-    //     },
-    //     ],
-    // }
+    // FOR VIDEO CONTROLLER 
+    const videoRef = useRef(null)
+const [isMuted, setIsMuted] = useState(false)
+const [currentTime, setCurrentTime] = useState(0)
+const [videoDuration, setVideoDuration] = useState(0)
+const [isScrubbing, setIsScrubbing] = useState(false)
+
+
+const hasPrevVideo = chapter?.lessons?.some((v, i) => i > 0 && v.id === currentLesson?.id)
+const hasNextVideo = chapter?.lessons?.some((v, i) => i < chapter.lessons.length - 1 && v.id === currentLesson?.id)
+
+const handlePrevVideo = () => {
+  const index = chapter.lessons.findIndex(v => v.id === currentLesson.id)
+  if (index > 0) {
+    handleLessonSelect(chapter.lessons[index - 1])
+  }
+}
+
+const handleNextVideo = () => {
+  const index = chapter.lessons.findIndex(v => v.id === currentLesson.id)
+  if (index < chapter.lessons.length - 1) {
+    handleLessonSelect(chapter.lessons[index + 1])
+  }
+}
+
+const toggleMute = () => {
+  if (videoRef.current) {
+    videoRef.current.muted = !isMuted
+    setIsMuted(!isMuted)
+  }
+}
+
+const toggleFullscreen = () => {
+  const video = videoRef.current
+  if (video.requestFullscreen) video.requestFullscreen()
+}
+
+const formatTime = (seconds) => {
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs.toString().padStart(2, '0')}`
+}
+
+const handleSeek = (e) => {
+  const time = parseFloat(e.target.value)
+  setCurrentTime(time)
+  if (videoRef.current) {
+    videoRef.current.currentTime = time
+  }
+}
+
+const handleTimeUpdate = () => {
+  if (videoRef.current && !isScrubbing) {
+    setCurrentTime(videoRef.current.currentTime)
+  }
+}
+
+useEffect(() => {
+  const handleKey = (e) => {
+    if (e.code === "Space") {
+      e.preventDefault()
+      togglePlayPause()
+    }
+  }
+
+  window.addEventListener("keydown", handleKey)
+  return () => window.removeEventListener("keydown", handleKey)
+}, [])
+
+
+const handleMetadataLoaded = () => {
+  if (videoRef.current) {
+    setVideoDuration(videoRef.current.duration)
+  }
+}
+
+const handleVideoEnd = () => {
+  handleNextVideo()
+}
+    const backUrl = location.state?.from || "/student/levels";
+
     console.log("lessonId from URL:", lessonId)
 
 useEffect(() => {
@@ -106,9 +116,12 @@ useEffect(() => {
       console.log(response.data)
       const videos = response.data // make sure this structure matches your backend response
 
-      if (!videos || videos.length === 0) {
-        throw new Error("No videos found")
-      }
+     if (!videos || videos.length === 0) {
+  setCurrentLesson(null)
+  setChapter(null)
+  setCourse(null)
+  return
+}
 
       const firstVideo = videos[0]
 
@@ -162,12 +175,17 @@ useEffect(() => {
         setActiveTab("playlist")
     }
 
-    const togglePlayPause = () => {
-        setIsPlaying(!isPlaying)
-    }
+ const togglePlayPause = () => {
+  if (!videoRef.current) return
+
+  if (videoRef.current.paused || videoRef.current.ended) {
+    videoRef.current.play()
+  } else {
+    videoRef.current.pause()
+  }
+}
 
     const tabs = [
-        { id: "playlist", label: "Lessons", icon: BookOpen },
         { id: "qa", label: "Q&A", icon: MessageCircle },
         { id: "reviews", label: "Reviews", icon: Star },
     ]
@@ -184,10 +202,11 @@ useEffect(() => {
     }
 
     if (!course || !chapter) {
+        
         return (
         <div className="min-h-screen bg-gray-50">
             <NavbarStudent />
-            <div className="max-w-4xl mx-auto px-4 py-8 pt-24">
+        <div className="w-full max-w-[1440px] mx-auto px-8 py-8">
             <div className="text-center">
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">Chapter Not Found</h2>
                 <button
@@ -212,9 +231,9 @@ useEffect(() => {
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-4">
                 <button
-                    onClick={() => navigate(`/student/course/${courseId}`)}
+                    onClick={() => navigate(backUrl)}
                     className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
-                >
+                    >
                     <ArrowLeft className="w-5 h-5 text-gray-600" />
                 </button>
                 <div>
@@ -234,12 +253,68 @@ useEffect(() => {
                 <div className="lg:col-span-2">
                 <div className="bg-black rounded-lg mb-6 aspect-video relative overflow-hidden">
                     {currentLesson ? (
-                        <video
-                        controls
-                        autoPlay={isPlaying}
-                        className="w-full h-full object-cover"
-                        src={`http://localhost:8000`+ currentLesson.videoUrl}
-                        />
+                       <div className="bg-black rounded-lg mb-6 aspect-video relative overflow-hidden flex items-center justify-center">
+                       <div className="relative w-full h-full">
+                           <video
+                            ref={videoRef}
+                            className="w-full h-full object-contain bg-black"
+                            src={`http://localhost:8000${currentLesson.videoUrl}`}
+                            onEnded={handleVideoEnd}
+                            onLoadedMetadata={handleMetadataLoaded}
+                            onTimeUpdate={handleTimeUpdate}
+                            onPlay={() => setIsPlaying(true)}
+                            onPause={() => setIsPlaying(false)}
+                            />
+
+
+                            {/* Overlay Controls */}
+                            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-4 space-y-4">
+                                {/* Seek Bar */}
+                               <input
+                                    type="range"
+                                    min="0"
+                                    max={videoDuration || 0}
+                                    step="0.1"
+                                    value={currentTime}
+                                    onChange={handleSeek}
+                                    onMouseDown={() => setIsScrubbing(true)}
+                                    onMouseUp={() => setIsScrubbing(false)}
+                                    className="w-full appearance-none h-2 rounded-lg bg-gray-300 accent-orange-600"
+                                    />
+
+
+                                {/* Bottom Controls */}
+                                <div className="flex justify-between items-center text-white text-sm">
+                                <div className="flex items-center gap-4">
+                                    <button onClick={togglePlayPause}>
+                                    {isPlaying ? <Pause /> : <Play />}
+                                    </button>
+                                    <button onClick={toggleMute}>
+                                    {isMuted ? (
+                                        <Volume2 className="opacity-50" />
+                                    ) : (
+                                        <Volume2 />
+                                    )}
+                                    </button>
+                                    <span>{formatTime(currentTime)} / {formatTime(videoDuration)}</span>
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                    <button onClick={handlePrevVideo} disabled={!hasPrevVideo}>
+                                    ← Prev
+                                    </button>
+                                    <button onClick={handleNextVideo} disabled={!hasNextVideo}>
+                                    Next →
+                                    </button>
+                                    <button onClick={toggleFullscreen}>
+                                    <Maximize />
+                                    </button>
+                                </div>
+                                </div>
+                            </div>
+                            </div>
+
+                        </div>
 
                     ) : (
                     <div className="flex items-center justify-center h-full text-white">
@@ -295,60 +370,17 @@ useEffect(() => {
                 </div>
                 </div>
 
-                {/* Sidebar - Lessons Playlist */}
+                {/* Sidebar - Video Playlist */}
                 <div className="lg:col-span-1">
                 <div className="sticky top-24">
-                    <div className="bg-white rounded-lg shadow-sm border">
-                    <div className="p-4 border-b">
-                        <h3 className="text-lg font-semibold text-gray-900">Chapter Lessons</h3>
-                        <p className="text-sm text-gray-600 mt-1">{chapter.lessons.length} lessons</p>
-                    </div>
-
-                    <div className="divide-y max-h-96 overflow-y-auto">
-                        {chapter.lessons.map((lesson, index) => (
-                        <button
-                            key={lesson.id}
-                            onClick={() => handleLessonSelect(lesson)}
-                            className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
-                            currentLesson?.id === lesson.id ? "bg-orange-50 border-r-4 border-orange-500" : ""
-                            }`}
-                        >
-                            <div className="flex items-center space-x-3">
-                            <div className="flex-shrink-0">
-                                <span className="text-sm font-medium text-gray-500 w-6">{index + 1}</span>
-                            </div>
-
-                            <div className="flex-1 min-w-0">
-                                <h4
-                                className={`text-sm font-medium truncate ${
-                                    currentLesson?.id === lesson.id ? "text-orange-600" : "text-gray-900"
-                                }`}
-                                >
-                                {lesson.title}
-                                </h4>
-                                <div className="flex items-center space-x-2 mt-1">
-                                <span className="text-xs text-gray-500">{lesson.duration}</span>
-                                <span
-                                    className={`text-xs px-2 py-1 rounded-full ${
-                                    lesson.type === "video"
-                                        ? "bg-blue-100 text-blue-800"
-                                        : lesson.type === "practice"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-purple-100 text-purple-800"
-                                    }`}
-                                >
-                                    {lesson.type}
-                                </span>
-                                {lesson.isCompleted && <span className="text-green-600 text-xs">✓</span>}
-                                </div>
-                            </div>
-                            </div>
-                        </button>
-                        ))}
-                    </div>
-                    </div>
+                    <VideoPlaylist
+                    lessonId={lessonId}
+                    currentVideo={currentLesson}
+                    onVideoSelect={handleLessonSelect}
+                    />
                 </div>
                 </div>
+
             </div>
             </div>
         </div>

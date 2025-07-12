@@ -94,7 +94,13 @@ export const courseAPI = {
 // LESSON API
 export const lessonAPI = {
   getByCourse: (courseId) => api.get(`api/course/${courseId}/lessons`),
+
+  // GET ALL VIDEOS FOR A LESSONS
   getById: (lessonId) => api.get(`api/lesson/${lessonId}`),
+
+  // Get a specific lesson by ID with videos
+  getLessonVideos: (lessonId)=> api.get(`api/lessons-videos/${lessonId}`),
+  
   create: (data) => api.post("api/lessons", data),
   update: (id, data) => api.put(`api/lessons/${id}`, data),
   delete: (id) => api.delete(`api/lessons/${id}`),
