@@ -30,6 +30,8 @@ const NavbarInstructor = () => {
   const navigationItems = [
     { name: "Dashboard", path: "/instructor/dashboard", icon: Home },
     { name: "My Courses", path: "/instructor/courses", icon: BookOpen },
+      { name: "Exams", path: "/instructor/exams-instructor", icon: BookOpen },
+      { name: "View Exams", path: "/instructor/exams", icon: BookOpen },
     { name: "All Levels", path: "/instructor/levels", icon: BarChart3 },
     { name: "Students", path: "/instructor/students", icon: Users },
     { name: "Messages", path: "/instructor/chat", icon: MessageSquare },

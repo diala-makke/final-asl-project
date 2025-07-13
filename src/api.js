@@ -1,7 +1,6 @@
 import axios from "axios";
 import { ACCESS_TOKEN } from "./constant";
 
-
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/",
   headers: {
@@ -9,19 +8,19 @@ const api = axios.create({
   },
 });
 
-
-  api.interceptors.request.use(
-    (config) => {
-      const token = localStorage.getItem(ACCESS_TOKEN) || sessionStorage.getItem(ACCESS_TOKEN);
-      console.log("🛠️ Adding Authorization header:", token);
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-      return config;
-    },
-    (error) => Promise.reject(error)
-  );
-
+api.interceptors.request.use(
+  (config) => {
+    const token =
+      localStorage.getItem(ACCESS_TOKEN) ||
+      sessionStorage.getItem(ACCESS_TOKEN);
+    console.log("🛠️ Adding Authorization header:", token);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 // ✅ Response interceptor: handle 401 unauthorized (redirect to login)
 api.interceptors.response.use(
@@ -37,7 +36,6 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
 
 // AUTH APIS
 export const authAPI = {
@@ -69,21 +67,20 @@ export const userAPI = {
   getStudents: () => api.get("api/students"),
   getLevels: () => api.get("api/levels"),
   getRoles: () => api.get("api/roles"), // Adjust this endpoint if your backend uses a different one
-
 };
 // LEVEL APIS
 export const levelAPI = {
   getAll: () => api.get("api/levels"),
-    getById: (id) => api.get(`api/levels/${id}`),
+  
+  getById: (id) => api.get(`api/levels/${id}`),
   getCoursesByLevel: (levelId) => api.get(`api/levels/${levelId}/courses`),
-
 };
 
 // COURSE API
 export const courseAPI = {
   getAll: () => api.get("api/courses"),
   getById: (id) => api.get(`api/courses/${id}`),
-   getCoursesByLevel: (levelId) => api.get(`/api/courses/level/${levelId}`),
+  getCoursesByLevel: (levelId) => api.get(`/api/courses/level/${levelId}`),
   create: (data) => api.post("api/courses", data),
   update: (id, data) => api.put(`api/courses/${id}`, data),
   delete: (id) => api.delete(`api/courses/${id}`),
@@ -94,10 +91,9 @@ export const courseAPI = {
 // LESSON API
 export const lessonAPI = {
   getByCourse: (courseId) => api.get(`api/course/${courseId}/lessons`),
-
-  // GET ALL VIDEOS FOR A LESSONS
+   // GET ALL VIDEOS FOR A LESSONS
   getById: (lessonId) => api.get(`api/lesson/${lessonId}`),
-
+ 
   // Get a specific lesson by ID with videos
   getLessonVideos: (lessonId)=> api.get(`api/lessons-videos/${lessonId}`),
   
@@ -111,10 +107,18 @@ export const lessonAPI = {
 export const videoAPI = {
   getByLesson: (lessonId) => api.get(`api/lesson/${lessonId}`),
   getById: (id) => api.get(`api/videos/${id}`),
+  getVideosByLesson: (lessonId) => api.get(`/api/lessons/${lessonId}/videos`),
+
   create: (data) => api.post("api/videos", data),
   update: (id, data) => api.put(`api/videos/${id}`, data),
   delete: (id) => api.delete(`api/videos/${id}`),
+  //Track video completion
   markCompleted: (videoId) => api.post(`api/videos/${videoId}/completed`),
+
+  //Get progress by unit
+  getLessonProgress: (lessonId) => api.get(`api/videos/lesson-progress/${lessonId}`),
+  getCourseProgress: (courseId) => api.get(`api/videos/course-progress/${courseId}`),
+  getLevelProgress: (levelId) => api.get(`api/videos/level-progress/${levelId}`),
 };
 
 // COMMENT API
@@ -125,7 +129,6 @@ export const commentAPI = {
   delete: (id) => api.delete(`api/comments/${id}`),
 };
 
-
 export const updateProfile = (id, data) =>
   api.put(`api/users/${id}/profile`, data, {
     headers: {
@@ -134,34 +137,131 @@ export const updateProfile = (id, data) =>
   });
 
 // EXAM API
+// EXAM API
 export const examAPI = {
+  // Get all exams (for current user)
   getAll: () => api.get("api/exams"),
-  create: (data) => api.post("api/exams", data),
+
+  // Create a new exam
+  create: (examData) => api.post("api/exams", examData),
+
+  // Get single exam
   getById: (id) => api.get(`api/exams/${id}`),
-  update: (id, data) => api.put(`api/exams/${id}`, data),
+
+  // Update an exam
+  update: (id, examData) => api.put(`api/exams/${id}`, examData),
+
+  // Delete an exam
   delete: (id) => api.delete(`api/exams/${id}`),
-  submit: (examId, answers) => api.post(`api/exams/${examId}/submit`, answers),
+
+  // Submit exam answers
+  submit: (examId, answers) => {
+    return api.post(`api/exams/${examId}/submit`, {
+      answers: Object.entries(answers).map(([questionId, answer]) => ({
+        exam_question_id: parseInt(questionId),
+        answer: answer.text || answer.selectedOptionId,
+        image_path: answer.imageFile ? answer.imageFile.name : null,
+      })),
+    });
+  },
+
+  // Get exam results
+  getResults: (examId) => api.get(`api/exams/${examId}/results`),
+
+  // Get certificate if available
+  getCertificate: (examId) =>
+    api.get(`api/exams/${examId}/certificate`, {
+      responseType: "blob",
+    }),
+
+  // Upload answer image (for image upload questions)
+  uploadAnswerImage: (examId, questionId, file) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    return api.post(
+      `api/exams/${examId}/questions/${questionId}/answer-image`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+  },
+};
+
+// EXAM QUESTION API
+export const examQuestionAPI = {
+  // Get all questions for an exam
+  getByExam: (examId) => api.get(`api/exams/${examId}/questions`),
+
+  // Create a new question
+  create: (examId, questionData) =>
+    api.post(`api/exams/${examId}/questions`, questionData),
+
+  // Get single question
+  getById: (examId, questionId) =>
+    api.get(`api/exams/${examId}/questions/${questionId}`),
+
+  // Update a question
+  update: (examId, questionId, questionData) =>
+    api.put(`api/exams/${examId}/questions/${questionId}`, questionData),
+
+  // Delete a question
+  delete: (examId, questionId) =>
+    api.delete(`api/exams/${examId}/questions/${questionId}`),
+
+  // Reorder questions
+  reorder: (examId, questions) =>
+    api.put(`api/exams/${examId}/questions/reorder`, { questions }),
+
+  // Upload question media (image/video)
+  uploadMedia: (examId, formData) => {
+    return api.post(`api/exams/${examId}/questions/media`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+
+  // Upload option image (for multiple choice)
+  uploadOptionImage: (examId, questionId, optionId, formData) => {
+    return api.post(
+      `api/exams/${examId}/questions/${questionId}/options/${optionId}/image`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+  },
 };
 
 // EXAM SUBMISSION API
 export const examSubmissionAPI = {
   submit: (data) => api.post("api/exam-submissions", data),
-  gradeStudent: (studentId) => api.get(`api/exam-submissions/grade/${studentId}`),
+  gradeStudent: (studentId) =>
+    api.get(`api/exam-submissions/grade/${studentId}`),
 };
-
 
 // CERTIFICATE API
 export const certificateAPI = {
-  generate: (userId, levelId) => api.get(`api/certificates/generate/${userId}/${levelId}`),
-  download: (courseId) => api.get(`api/certificate/download/${courseId}`, { responseType: "blob" }),
+  generate: (userId, levelId) =>
+    api.get(`api/certificates/generate/${userId}/${levelId}`),
+  download: (courseId) =>
+    api.get(`api/certificate/download/${courseId}`, { responseType: "blob" }),
+  // fetch all certificates for the logged-in user
+  getAllForUser: () =>
+    api.get("api/certificates"),
 };
-
 
 // PAYMENT API
 export const paymentAPI = {
   pay: (levelId, data) => api.post(`api/pay/level/${levelId}`, data),
   simulate: (levelId) => api.post(`api/simulate-payment/level/${levelId}`),
-  purchaseSuccess: (levelId) => api.post(`api/levels/${levelId}/purchase/success`),
+  purchaseSuccess: (levelId) =>
+    api.post(`api/levels/${levelId}/purchase/success`),
 };
 
 // ANNOUNCEMENT API
@@ -171,24 +271,26 @@ export const announcementAPI = {
   delete: (id) => api.delete(`api/announcements/${id}`),
 };
 
-
 // MEETINGS API
 export const meetingAPI = {
   schedule: (data) => api.post("api/meetings/schedule", data),
   getAll: () => api.get("api/meetings"),
-  update: (meetingId, userId, data) => api.put(`api/meetings/${meetingId}/${userId}`, data),
+  update: (meetingId, userId, data) =>
+    api.put(`api/meetings/${meetingId}/${userId}`, data),
   delete: (id) => api.delete(`api/meetings/${id}`),
 };
 
 // SECURE PHOTO EXAM API
 export const secureAPI = {
-  getExamSubmissionPhoto: (id) => api.get(`api/exam-submissions/${id}/photo`, { responseType: "blob" }),
+  getExamSubmissionPhoto: (id) =>
+    api.get(`api/exam-submissions/${id}/photo`, { responseType: "blob" }),
 };
 
 //  Exam Answer Review API (admin/teacher only)
 export const reviewAPI = {
   getAll: () => api.get("api/exam-answers"),
-  overrideScore: (id, data) => api.patch(`api/exam-answers/${id}/override`, data),
+  overrideScore: (id, data) =>
+    api.patch(`api/exam-answers/${id}/override`, data),
 };
 
 // Admin-specific APIs
@@ -199,8 +301,7 @@ export const adminAPI = {
 };
 
 // 🔑 Change password (adjust endpoint if different in your backend)
-export const changePassword = (data) =>
-  api.post("api/change-password", data);
+export const changePassword = (data) => api.post("api/change-password", data);
 
 // MESSAGE -CHAT APIS
 export const messagesAPI = {
@@ -215,14 +316,9 @@ export const messagesAPI = {
   // getAvailableUsers: (userType) => api.get(`/chats/available-users?type=${userType}`),
   // createChat: (userId) => api.post("/chats", { userId }),
   // getChatByParticipants: (userId) => api.get(`/chats/participants/${userId}`),
-}
-
-
-
+};
 
 export default api;
-
-
 
 // Response interceptor: handle 401 errors by trying to refresh the token
 // api.interceptors.response.use(

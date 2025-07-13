@@ -12,9 +12,10 @@
 
 
     const LessonsPage = () => {
-    const { lessonId } = useParams()
+const { lessonId, videoId , courseId } = useParams();
 
     const navigate = useNavigate()
+    const videoPlaylistRef = useRef();
     const [currentLesson, setCurrentLesson] = useState(null)
     const [isPlaying, setIsPlaying] = useState(false)
     const [activeTab, setActiveTab] = useState("playlist")
@@ -82,7 +83,10 @@ const handleTimeUpdate = () => {
 
 useEffect(() => {
   const handleKey = (e) => {
-    if (e.code === "Space") {
+    const tag = document.activeElement?.tagName.toLowerCase()
+    const isTyping = ["input", "textarea"].includes(tag) || document.activeElement?.isContentEditable
+
+    if (e.code === "Space" && !isTyping) {
       e.preventDefault()
       togglePlayPause()
     }
@@ -99,10 +103,50 @@ const handleMetadataLoaded = () => {
   }
 }
 
-const handleVideoEnd = () => {
-  handleNextVideo()
-}
-    const backUrl = location.state?.from || "/student/levels";
+const handleVideoEnd = async () => {
+  try {
+    await videoAPI.markCompleted(currentLesson.id);
+    console.log(" Video marked completed in backend");
+
+        // Dynamically notify the playlist to update the checkbox + progress
+   if (typeof handleVideoAutoComplete === 'function') {
+      handleVideoAutoComplete(currentLesson.id)
+    }
+
+    //  STEP 4: Move to next
+    handleNextVideo();
+  } catch (err) {
+    console.error("❌ Error marking video completed", err);
+  }
+};
+
+const handleVideoAutoComplete = (videoId) => {
+  const key = `completed-videos-${lessonId}`;
+  const saved = localStorage.getItem(key);
+  const completed = new Set();
+
+  if (saved) {
+    try {
+      JSON.parse(saved).forEach(id => completed.add(id));
+    } catch (e) {
+      console.warn("Parse error", e);
+    }
+  }
+
+  if (!completed.has(videoId)) {
+    completed.add(videoId);
+    localStorage.setItem(key, JSON.stringify([...completed]));
+  }
+
+  // ✅ Call markVideoAsCompleted from VideoPlaylist (if needed)
+  if (typeof videoPlaylistRef.current?.markVideoAsCompleted === "function") {
+    videoPlaylistRef.current.markVideoAsCompleted(videoId);
+  }
+};
+
+
+  const backUrl = location.state?.from || `/student/courses/${courseId}`
+
 
     console.log("lessonId from URL:", lessonId)
 
@@ -110,41 +154,38 @@ useEffect(() => {
   const fetchLessonData = async () => {
     try {
       setLoading(true)
-
-      // Step 1: Fetch videos related to this lesson
       const response = await videoAPI.getByLesson(lessonId)
-      console.log(response.data)
-      const videos = response.data // make sure this structure matches your backend response
+      const videos = response.data
 
-     if (!videos || videos.length === 0) {
-  setCurrentLesson(null)
-  setChapter(null)
-  setCourse(null)
-  return
-}
+      if (!videos || videos.length === 0) {
+        setCurrentLesson(null)
+        setChapter(null)
+        setCourse(null)
+        return
+      }
 
-      const firstVideo = videos[0]
+      // Find video from URL (or fallback to first)
+      const selectedVideo = videos.find(v => v.id === Number(videoId)) || videos[0]
 
-      // Step 2: Construct lesson format and state
       const formattedLesson = {
-        id: firstVideo.id,
-        title: firstVideo.title,
-        description: firstVideo.description,
-        duration: `${firstVideo.duration_minutes}:00`,
-        videoUrl: firstVideo.video_url,
+        id: selectedVideo.id,
+        title: selectedVideo.title,
+        description: selectedVideo.description,
+        duration: `${selectedVideo.duration_minutes}:00`,
+        videoUrl: selectedVideo.video_url,
         type: "video",
         isCompleted: false,
         chapter: {
-          id: firstVideo.lesson_id,
-          title: "Lesson Title", // Optional if not from API
+          id: selectedVideo.lesson_id,
+          title: "Lesson Title",
           chapterNumber: 1,
           completedLessons: 0,
           totalLessons: videos.length,
           course: {
             id: 1,
-            title: "Course Title", // Optional
+            title: "Course Title"
           },
-          lessons: videos.map((v) => ({
+          lessons: videos.map(v => ({
             id: v.id,
             title: v.title,
             duration: `${v.duration_minutes}:00`,
@@ -159,21 +200,26 @@ useEffect(() => {
       setCurrentLesson(formattedLesson)
       setChapter(formattedLesson.chapter)
       setCourse(formattedLesson.chapter.course)
-    } catch (error) {
-      console.error("Error loading video data", error)
+    } catch (err) {
+      console.error("Error loading videos", err)
     } finally {
       setLoading(false)
     }
   }
 
   fetchLessonData()
-}, [lessonId])
+}, [lessonId, videoId])
 
 
-    const handleLessonSelect = (lesson) => {
-        setCurrentLesson(lesson)
-        setActiveTab("playlist")
-    }
+   const handleLessonSelect = (lesson) => {
+  setCurrentLesson(lesson)
+  setActiveTab("playlist")
+navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, {
+  replace: true,
+  state: { from: `/student/courses/${courseId}` },
+})
+}
+
 
  const togglePlayPause = () => {
   if (!videoRef.current) return
@@ -210,7 +256,7 @@ useEffect(() => {
             <div className="text-center">
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">Chapter Not Found</h2>
                 <button
-                onClick={() => navigate("/student/levels")}
+                onClick={() =>   navigate(`/student/courses/${courseId}`)}
                 className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors"
                 >
                 Back to Courses
@@ -270,17 +316,17 @@ useEffect(() => {
                             {/* Overlay Controls */}
                             <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-4 space-y-4">
                                 {/* Seek Bar */}
-                               <input
-                                    type="range"
-                                    min="0"
-                                    max={videoDuration || 0}
-                                    step="0.1"
-                                    value={currentTime}
-                                    onChange={handleSeek}
-                                    onMouseDown={() => setIsScrubbing(true)}
-                                    onMouseUp={() => setIsScrubbing(false)}
-                                    className="w-full appearance-none h-2 rounded-lg bg-gray-300 accent-orange-600"
-                                    />
+                              <input
+                                type="range"
+                                min="0"
+                                max={videoDuration || 0}
+                                step="0.1"
+                                value={currentTime}
+                                onChange={handleSeek}
+                                onMouseDown={() => setIsScrubbing(true)}
+                                onMouseUp={() => setIsScrubbing(false)}
+                                className="w-full h-2 accent-orange-600 cursor-pointer"
+                                />
 
 
                                 {/* Bottom Controls */}
@@ -365,8 +411,8 @@ useEffect(() => {
 
                 {/* Tab Content */}
                 <div className="bg-white rounded-lg shadow-sm border p-6">
-                    {activeTab === "qa" && <QASection courseId={courseId} />}
-                    {activeTab === "reviews" && <ReviewsSection courseId={courseId} />}
+                    {activeTab === "qa" && <QASection videoId={videoId} />}
+                    {activeTab === "reviews" && <ReviewsSection videoId={videoId} />}
                 </div>
                 </div>
 
@@ -374,9 +420,11 @@ useEffect(() => {
                 <div className="lg:col-span-1">
                 <div className="sticky top-24">
                     <VideoPlaylist
+                    ref={videoPlaylistRef}  
                     lessonId={lessonId}
                     currentVideo={currentLesson}
                     onVideoSelect={handleLessonSelect}
+                    onVideoCompleted={handleVideoAutoComplete}
                     />
                 </div>
                 </div>

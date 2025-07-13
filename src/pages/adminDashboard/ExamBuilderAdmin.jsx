@@ -4,8 +4,9 @@ import NavbarAdmin from "./NavbarAdmin"
 import { FileText, Eye, Users, BarChart3 } from "lucide-react"
  // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from "framer-motion"
+import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
 
-const ExamBuilderAdmin = () => {
+const ExamBuilderAdmin = ({role}) => {
   const adminStats = [
     { icon: FileText, label: "Total Exams", value: "24", color: "blue" },
     { icon: Users, label: "Students Tested", value: "156", color: "green" },
@@ -15,7 +16,7 @@ const ExamBuilderAdmin = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <NavbarAdmin />
+{role==="admin"?<NavbarAdmin/> : <NavbarInstructor/>}
       <div className="pt-16">
         {/* Admin Header */}
         <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">
@@ -56,7 +57,7 @@ const ExamBuilderAdmin = () => {
           </div>
         </div>
 
-        <ExamBuilder userRole="admin" />
+        <ExamBuilder userRole={role} />
       </div>
     </div>
   )

@@ -1,368 +1,250 @@
 "use client"
 
-import { useState } from "react"
-import { Search, ThumbsUp, ThumbsDown, MessageCircle, Star, Send } from "lucide-react"
+import { useEffect, useState, useContext } from "react"
+import { Search, MessageCircle, Send } from "lucide-react"
+import { commentAPI } from "../../api"
+import { AuthContext } from "../../context/AuthContext"
 
-const QASection = ({ courseId }) => {
+const QASection = ({ videoId }) => {
+  const { user } = useContext(AuthContext)
+
   const [searchTerm, setSearchTerm] = useState("")
   const [filterType, setFilterType] = useState("all")
   const [sortBy, setSortBy] = useState("recent")
   const [showNewQuestion, setShowNewQuestion] = useState(false)
-  const [newQuestion, setNewQuestion] = useState({ title: "", content: "" })
+  const [newQuestion, setNewQuestion] = useState({ content: "" })
   const [expandedAnswers, setExpandedAnswers] = useState(new Set())
+  const [comments, setComments] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  // Sample Q&A data - replace with API call
-  const [questions, setQuestions] = useState([
-    {
-      id: 1,
-      title: "How do I practice the alphabet signs correctly?",
-      content: "I'm having trouble with some of the hand positions for letters like 'R' and 'Q'. Any tips?",
-      author: "Sarah M.",
-      authorAvatar: "/placeholder.svg?height=32&width=32",
-      timestamp: "2 hours ago",
-      upvotes: 15,
-      downvotes: 1,
-      isInstructor: false,
-      answers: [
-        {
-          id: 1,
-          content:
-            "Great question! For the letter 'R', make sure your index and middle fingers are crossed, with the middle finger in front. For 'Q', point your index finger down while keeping your thumb up. Practice slowly at first!",
-          author: "Dr. Ahmad Khalil",
-          authorAvatar: "/placeholder.svg?height=32&width=32",
-          timestamp: "1 hour ago",
-          upvotes: 12,
-          downvotes: 0,
-          isInstructor: true,
-        },
-        {
-          id: 2,
-          content:
-            "I found it helpful to practice in front of a mirror. You can also slow down the video and pause to check your hand position.",
-          author: "Mike R.",
-          authorAvatar: "/placeholder.svg?height=32&width=32",
-          timestamp: "45 minutes ago",
-          upvotes: 8,
-          downvotes: 0,
-          isInstructor: false,
-        },
-      ],
-    },
-    {
-      id: 2,
-      title: "Are there regional differences in Lebanese Sign Language?",
-      content: "I noticed some signs might be different in different parts of Lebanon. Is this covered in the course?",
-      author: "Layla K.",
-      authorAvatar: "/placeholder.svg?height=32&width=32",
-      timestamp: "1 day ago",
-      upvotes: 23,
-      downvotes: 2,
-      isInstructor: false,
-      answers: [
-        {
-          id: 3,
-          content:
-            "Yes, there are some regional variations! We cover the most commonly used signs throughout Lebanon, but I'll be adding a bonus section about regional differences soon.",
-          author: "Dr. Ahmad Khalil",
-          authorAvatar: "/placeholder.svg?height=32&width=32",
-          timestamp: "20 hours ago",
-          upvotes: 18,
-          downvotes: 0,
-          isInstructor: true,
-        },
-      ],
-    },
-    {
-      id: 3,
-      title: "Practice partner recommendations?",
-      content: "Looking for ways to practice with others. Any suggestions for finding practice partners?",
-      author: "Omar T.",
-      authorAvatar: "/placeholder.svg?height=32&width=32",
-      timestamp: "3 days ago",
-      upvotes: 11,
-      downvotes: 0,
-      isInstructor: false,
-      answers: [],
-    },
-  ])
+  useEffect(() => {
+    const fetchComments = async () => {
+      try {
+        const res = await commentAPI.getByVideo(videoId)
+        const mapped = res.data.map((c, i) => ({
+  id: i + 1,
+  commentId: c.id,
+  title: `Comment by ${c.user_name || "Unknown"}`,
+  content: c.content,
+  author: c.user_name || "Unknown",
+  authorId: c.user_id, // ✅ correct field
+  authorAvatar: "/placeholder.svg",
+  timestamp: new Date(c.created_at).toLocaleString(),
+  upvotes: 0,
+  downvotes: 0,
+  isInstructor: false,
+  answers: (c.replies || []).map((r, j) => ({
+    id: `${i + 1}-${j}`,
+    content: r.content,
+    author: r.user_name || "Unknown",
+    authorId: r.user_id, // ✅ correct field if returned
+    authorAvatar: "/placeholder.svg",
+    timestamp: new Date(r.created_at).toLocaleString(),
+  }))
+}))
 
-  const filteredQuestions = questions.filter((question) => {
-    const matchesSearch =
-      question.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      question.content.toLowerCase().includes(searchTerm.toLowerCase())
 
-    const matchesFilter =
-      filterType === "all" ||
-      (filterType === "unanswered" && question.answers.length === 0) ||
-      (filterType === "instructor" && question.answers.some((a) => a.isInstructor))
-
-    return matchesSearch && matchesFilter
-  })
-
-  const sortedQuestions = [...filteredQuestions].sort((a, b) => {
-    switch (sortBy) {
-      case "popular":
-        return b.upvotes - b.downvotes - (a.upvotes - a.downvotes)
-      case "recent":
-      default:
-        return new Date(b.timestamp) - new Date(a.timestamp)
+        setComments(mapped)
+      } catch (err) {
+        console.error("Error fetching comments", err)
+      } finally {
+        setLoading(false)
+      }
     }
-  })
 
-  const handleVote = (questionId, answerId, type) => {
-    // Handle voting logic here
-    console.log(`Vote ${type} for question ${questionId}, answer ${answerId}`)
+    fetchComments()
+  }, [videoId])
+
+  const handleDelete = async (commentId) => {
+    if (!window.confirm("Are you sure you want to delete this comment?")) return
+
+    try {
+      await commentAPI.delete(commentId)
+      setComments(prev => prev.filter(c => c.commentId !== commentId))
+    } catch (err) {
+      console.error("Failed to delete comment", err)
+      alert("Something went wrong.")
+    }
   }
 
-  const handleSubmitQuestion = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    if (newQuestion.title.trim() && newQuestion.content.trim()) {
-      const question = {
-        id: questions.length + 1,
-        title: newQuestion.title,
-        content: newQuestion.content,
-        author: "You",
-        authorAvatar: "/placeholder.svg?height=32&width=32",
-        timestamp: "Just now",
+    if (!newQuestion.content.trim()) return
+
+    try {
+      const res = await commentAPI.create({
+        video_id: videoId,
+        content: newQuestion.content
+      })
+
+      const c = res.data.comment
+      const newEntry = {
+        id: comments.length + 1,
+        commentId: c.id,
+        title: `Comment by ${c.user_name}`,
+        content: c.content,
+        author: c.user_name,
+        authorId: user.id, // 👈 this links the logged-in user
+        authorAvatar: "/placeholder.svg",
+        timestamp: new Date(c.created_at).toLocaleString(),
         upvotes: 0,
         downvotes: 0,
         isInstructor: false,
-        answers: [],
+        answers: []
       }
-      setQuestions([question, ...questions])
-      setNewQuestion({ title: "", content: "" })
+
+      setComments([newEntry, ...comments])
+      setNewQuestion({ content: "" })
       setShowNewQuestion(false)
+    } catch (err) {
+      console.error("Failed to submit comment", err)
     }
   }
 
-  const toggleAnswers = (questionId) => {
-    const newExpanded = new Set(expandedAnswers)
-    if (newExpanded.has(questionId)) {
-      newExpanded.delete(questionId)
-    } else {
-      newExpanded.add(questionId)
-    }
-    setExpandedAnswers(newExpanded)
+  const toggleAnswers = (id) => {
+    const copy = new Set(expandedAnswers)
+    copy.has(id) ? copy.delete(id) : copy.add(id)
+    setExpandedAnswers(copy)
   }
+
+  const filtered = comments.filter(c => {
+    const searchMatch =
+      c.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.title.toLowerCase().includes(searchTerm.toLowerCase())
+
+    const filterMatch =
+      filterType === "all" ||
+      (filterType === "unanswered" && c.answers.length === 0) ||
+      (filterType === "instructor" && c.answers.some(a => a.isInstructor))
+
+    return searchMatch && filterMatch
+  })
+
+  const sorted = [...filtered].sort((a, b) =>
+    sortBy === "popular"
+      ? b.upvotes - b.downvotes - (a.upvotes - a.downvotes)
+      : new Date(b.timestamp) - new Date(a.timestamp)
+  )
 
   return (
     <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex justify-between items-center">
         <div>
           <h3 className="text-xl font-semibold text-gray-900">Q&A</h3>
-          <p className="text-sm text-gray-600">{questions.length} questions</p>
+          <p className="text-sm text-gray-600">{comments.length} comments</p>
         </div>
         <button
           onClick={() => setShowNewQuestion(!showNewQuestion)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg"
         >
           Ask Question
         </button>
       </div>
 
-      {/* Search and Filters */}
+      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search questions..."
+            placeholder="Search..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
           />
         </div>
-
-        <div className="flex gap-2">
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="all">All Questions</option>
-            <option value="unanswered">Unanswered</option>
-            <option value="instructor">Instructor Answered</option>
-          </select>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="recent">Most Recent</option>
-            <option value="popular">Most Popular</option>
-          </select>
-        </div>
+        <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="px-3 py-2 border rounded-lg">
+          <option value="all">All</option>
+          <option value="unanswered">Unanswered</option>
+          <option value="instructor">Instructor Answered</option>
+        </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-3 py-2 border rounded-lg">
+          <option value="recent">Recent</option>
+          <option value="popular">Popular</option>
+        </select>
       </div>
 
-      {/* New Question Form */}
+      {/* Ask Form */}
       {showNewQuestion && (
-        <div className="bg-gray-50 p-4 rounded-lg border">
-          <form onSubmit={handleSubmitQuestion} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Question Title</label>
-              <input
-                type="text"
-                value={newQuestion.title}
-                onChange={(e) => setNewQuestion({ ...newQuestion, title: e.target.value })}
-                placeholder="What's your question about?"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Question Details</label>
-              <textarea
-                value={newQuestion.content}
-                onChange={(e) => setNewQuestion({ ...newQuestion, content: e.target.value })}
-                placeholder="Provide more details about your question..."
-                rows={4}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-              >
-                <Send className="w-4 h-4" />
-                Post Question
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowNewQuestion(false)}
-                className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
+        <form onSubmit={handleSubmit} className="bg-gray-50 p-4 rounded border space-y-4">
+          <textarea
+            value={newQuestion.content}
+            onChange={(e) => setNewQuestion({ content: e.target.value })}
+            placeholder="Ask something about this video..."
+            rows={4}
+            className="w-full px-3 py-2 border rounded-lg"
+            required
+          />
+          <div className="flex gap-2">
+            <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+              <Send className="w-4 h-4" /> Post
+            </button>
+            <button type="button" onClick={() => setShowNewQuestion(false)} className="px-4 py-2 bg-gray-300 rounded-lg">
+              Cancel
+            </button>
+          </div>
+        </form>
       )}
 
-      {/* Questions List */}
+      {/* Comments */}
       <div className="space-y-4">
-        {sortedQuestions.map((question) => (
-          <div key={question.id} className="bg-white border rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <img
-                src={question.authorAvatar || "/placeholder.svg"}
-                alt={question.author}
-                className="w-10 h-10 rounded-full"
-              />
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <h4 className="font-medium text-gray-900">{question.title}</h4>
-                  {question.isInstructor && (
-                    <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                      <Star className="w-3 h-3" />
-                      Instructor
-                    </span>
-                  )}
-                </div>
-                <p className="text-gray-700 mb-3">{question.content}</p>
+        {sorted.map((q) => {
+          console.log("Logged in user ID:", user?.id)
+          console.log("Comment author ID:", q.authorId)
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4 text-sm text-gray-500">
-                    <span>{question.author}</span>
-                    <span>{question.timestamp}</span>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
+          return (
+            <div key={q.id} className="bg-white border rounded p-4">
+              <div className="flex gap-3">
+                <img src={q.authorAvatar} className="w-10 h-10 rounded-full" alt="avatar" />
+                <div className="flex-1">
+                  <div className="flex justify-between items-center mb-1">
+                    <h4 className="font-medium text-gray-900">{q.title}</h4>
+                    {user?.id === q.authorId && (
                       <button
-                        onClick={() => handleVote(question.id, null, "up")}
-                        className="flex items-center gap-1 text-gray-500 hover:text-green-600 transition-colors"
+                        onClick={() => handleDelete(q.commentId)}
+                        className="text-red-600 hover:text-red-800 text-sm"
                       >
-                        <ThumbsUp className="w-4 h-4" />
-                        <span>{question.upvotes}</span>
-                      </button>
-                      <button
-                        onClick={() => handleVote(question.id, null, "down")}
-                        className="flex items-center gap-1 text-gray-500 hover:text-red-600 transition-colors"
-                      >
-                        <ThumbsDown className="w-4 h-4" />
-                        <span>{question.downvotes}</span>
-                      </button>
-                    </div>
-
-                    {question.answers.length > 0 && (
-                      <button
-                        onClick={() => toggleAnswers(question.id)}
-                        className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        <span>
-                          {question.answers.length} {question.answers.length === 1 ? "Answer" : "Answers"}
-                        </span>
+                        Delete
                       </button>
                     )}
                   </div>
-                </div>
-
-                {/* Answers */}
-                {expandedAnswers.has(question.id) && question.answers.length > 0 && (
-                  <div className="mt-4 pl-4 border-l-2 border-gray-200 space-y-3">
-                    {question.answers.map((answer) => (
-                      <div key={answer.id} className="bg-gray-50 p-3 rounded-lg">
-                        <div className="flex items-start gap-3">
-                          <img
-                            src={answer.authorAvatar || "/placeholder.svg"}
-                            alt={answer.author}
-                            className="w-8 h-8 rounded-full"
-                          />
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              <span className="font-medium text-gray-900">{answer.author}</span>
-                              {answer.isInstructor && (
-                                <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                                  <Star className="w-3 h-3" />
-                                  Instructor
-                                </span>
-                              )}
-                              <span className="text-sm text-gray-500">{answer.timestamp}</span>
-                            </div>
-                            <p className="text-gray-700 mb-2">{answer.content}</p>
-
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => handleVote(question.id, answer.id, "up")}
-                                className="flex items-center gap-1 text-gray-500 hover:text-green-600 transition-colors text-sm"
-                              >
-                                <ThumbsUp className="w-3 h-3" />
-                                <span>{answer.upvotes}</span>
-                              </button>
-                              <button
-                                onClick={() => handleVote(question.id, answer.id, "down")}
-                                className="flex items-center gap-1 text-gray-500 hover:text-red-600 transition-colors text-sm"
-                              >
-                                <ThumbsDown className="w-3 h-3" />
-                                <span>{answer.downvotes}</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                  <p className="text-gray-700 mb-2">{q.content}</p>
+                  <div className="text-sm text-gray-500 flex justify-between">
+                    <span>{q.author} • {q.timestamp}</span>
+                    <div className="flex gap-3">
+                      {q.answers.length > 0 && (
+                        <button onClick={() => toggleAnswers(q.id)} className="text-blue-600 flex gap-1">
+                          <MessageCircle className="w-4 h-4" />
+                          {q.answers.length} Answer{q.answers.length > 1 ? "s" : ""}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                )}
+
+                  {expandedAnswers.has(q.id) && (
+                    <div className="mt-3 space-y-2 border-l pl-4">
+                      {q.answers.map((a) => (
+                        <div key={a.id} className="bg-gray-50 p-3 rounded">
+                          <p className="font-medium text-gray-900">{a.author}</p>
+                          <p className="text-sm text-gray-600">{a.content}</p>
+                          <p className="text-xs text-gray-400">{a.timestamp}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          )
+        })}
 
-      {sortedQuestions.length === 0 && (
-        <div className="text-center py-8">
-          <MessageCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No questions found</h3>
-          <p className="text-gray-600">
-            {searchTerm ? "Try adjusting your search terms." : "Be the first to ask a question!"}
-          </p>
-        </div>
-      )}
+        {!loading && sorted.length === 0 && (
+          <div className="text-center py-6 text-gray-500">
+            <MessageCircle className="mx-auto mb-2 w-10 h-10" />
+            No comments yet
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -16,7 +16,7 @@ import {
   Award,
   TrendingUp,
 } from "lucide-react"
-import { levelAPI, courseAPI } from "../../api" // Import the levelAPI
+import { levelAPI, courseAPI, videoAPI  } from "../../api" // Import the levelAPI
 
 const LevelDetailStudent = () => {
   const { levelId } = useParams()
@@ -25,10 +25,11 @@ const LevelDetailStudent = () => {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [userProgress, setUserProgress] = useState({
-  completedCourses: [1],
+  completedCourses: [],
   currentCourse: null,
-  totalXP: 1250,
+  totalXP: 0,
 })
+
 
 
 useEffect(() => {
@@ -51,31 +52,56 @@ useEffect(() => {
       // Fetch courses related to level
       const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
       const fetchedCourses = coursesResponse.data || []
-      
-const augmentedCourses = fetchedCourses.map((course, index) => {
-  const isCompleted = userProgress.completedCourses.includes(course.id)
 
-  const isUnlocked = true // 🔓 Force unlock all courses
+const augmentedCourses = await Promise.all(
+  fetchedCourses.map(async (course) => {
+    try {
+     const progressRes = await videoAPI.getCourseProgress(course.id)
+const progress = progressRes.data
 
-  return {
-    ...course,
-    duration: `${course.duration || 10} min`,
-    emoji: "📘",
-    isCompleted,
-    isUnlocked,
-    completedChapters: 0,
-  }
-})
+    const isCompleted = progress?.is_complete
+const completedChapters = progress?.completed_lessons || 0
+const totalChapters = progress?.total_lessons || 0
+     return {
+  ...course,
+  duration: `${course.duration || 10} min`,
+  emoji: "📘",
+  isCompleted,
+  isUnlocked: true,
+  completedChapters,
+  chapters: totalChapters,
+}
+
+    } catch (err) {
+      console.warn(`⚠️ Could not fetch progress for course ${course.id}`, err)
+      return {
+        ...course,
+        duration: `${course.duration || 10} min`,
+        emoji: "📘",
+        isCompleted: false,
+        isUnlocked: true,
+        completedChapters: 0,
+        chapters: 0,
+      }
+    }
+  })
+)
 
 
 const firstUnlocked = augmentedCourses.find((course) => course.isUnlocked)
-if (firstUnlocked) {
-  setUserProgress((prev) => ({
-    ...prev,
-    currentCourse: firstUnlocked.id,
-  }))
-}
-      setCourses(augmentedCourses)
+
+const completedIds = augmentedCourses
+  .filter((c) => c.isCompleted)
+  .map((c) => c.id)
+
+setUserProgress((prev) => ({
+  ...prev,
+  completedCourses: completedIds,
+  currentCourse: firstUnlocked?.id || null,
+}))
+
+setCourses(augmentedCourses)
+
 
       // After setCourses(augmentedCourses)
 
@@ -421,7 +447,7 @@ if (firstUnlocked) {
                   {/* Action Button */}
                   {course.isUnlocked ? (
                     <Link
-                      to={`/student/courses/${course.id}`}
+                      to={`/student/levels/${levelId}/courses/${course.id}`}
                       className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-700 hover:to-pink-600 transition-all duration-300 flex items-center justify-center space-x-2 group"
                     >
                       <span>

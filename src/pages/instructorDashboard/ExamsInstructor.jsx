@@ -1,9 +1,8 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
- // eslint-disable-next-line no-unused-vars
-import { AnimatePresence, motion } from "framer-motion"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect, useContext } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Search,
@@ -21,205 +20,197 @@ import {
   ChevronRight,
   MoreVertical,
   Award,
-} from "lucide-react"
-import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
+} from "lucide-react";
+import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor";
+import { AuthContext } from "../../context/AuthContext";
+import { examAPI } from "../../api";
+import CustomModal from "../../components/common/CustomModal";
+import ExamViewer from "../../components/common/ExamViewer";
 
 const ExamsInstructor = () => {
-  const navigate = useNavigate()
-  const [exams, setExams] = useState([])
-  const [filteredExams, setFilteredExams] = useState([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("")
-  const [sortBy, setSortBy] = useState("recent")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [examsPerPage] = useState(6)
-  const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState({})
-  const [showDropdown, setShowDropdown] = useState(null)
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const [exams, setExams] = useState([]);
+  const [filteredExams, setFilteredExams] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sortBy, setSortBy] = useState("recent");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [examsPerPage] = useState(6);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalExams: 0,
+    activeExams: 0,
+    completedExams: 0,
+    totalSubmissions: 0,
+    averageScore: 0,
+  });
+  const [showDropdown, setShowDropdown] = useState(null);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedExamId, setSelectedExamId] = useState(null);
+
+  console.log(user);
 
   useEffect(() => {
     const fetchExams = async () => {
-      setLoading(true)
-      // Mock API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      setLoading(true);
+      try {
+        const response = await examAPI.getAll();
+        const allFetchedExams = response.data.map((exam) => ({
+          ...exam,
 
-      const mockExams = [
-        {
-          id: 1,
-          name: "LSL Basic Greetings Assessment",
-          description: "Test students' knowledge of basic greeting signs in Lebanese Sign Language",
-          exam_date: "2024-02-15T10:00:00Z",
-          duration: 30,
-          status: "active",
-          total_questions: 15,
-          total_points: 20,
-          submissions: 23,
-          average_score: 78.5,
-          created_at: "2024-01-20T09:00:00Z",
-          updated_at: "2024-01-22T14:30:00Z",
-        },
-        {
-          id: 2,
-          name: "Family Signs Evaluation",
-          description: "Comprehensive test on family-related signs and relationships",
-          exam_date: "2024-02-20T14:00:00Z",
-          duration: 45,
-          status: "draft",
-          total_questions: 20,
-          total_points: 30,
-          submissions: 0,
-          average_score: 0,
-          created_at: "2024-01-18T11:15:00Z",
-          updated_at: "2024-01-25T16:45:00Z",
-        },
-        {
-          id: 3,
-          name: "Daily Activities Quiz",
-          description: "Quick assessment of common daily activity signs",
-          exam_date: "2024-02-10T09:00:00Z",
-          duration: 20,
-          status: "completed",
-          total_questions: 10,
-          total_points: 15,
-          submissions: 32,
-          average_score: 82.3,
-          created_at: "2024-01-15T08:30:00Z",
-          updated_at: "2024-02-10T18:00:00Z",
-        },
-        {
-          id: 4,
-          name: "Conversational LSL Practice",
-          description: "Practical exam focusing on conversational sign language skills",
-          exam_date: "2024-03-01T15:30:00Z",
-          duration: 40,
-          status: "scheduled",
-          total_questions: 18,
-          total_points: 25,
-          submissions: 0,
-          average_score: 0,
-          created_at: "2024-01-25T12:00:00Z",
-          updated_at: "2024-01-30T09:45:00Z",
-        },
-      ]
+          total_questions: exam.total_questions || 0,
+          total_points: exam.total_points || 0,
+          submissions: exam.submissions || 0,
+          average_score: exam.average_score || 0,
 
-      const mockStats = {
-        totalExams: mockExams.length,
-        activeExams: mockExams.filter((e) => e.status === "active").length,
-        completedExams: mockExams.filter((e) => e.status === "completed").length,
-        totalSubmissions: mockExams.reduce((acc, e) => acc + e.submissions, 0),
-        averageScore: Math.round(
-          mockExams
-            .filter((e) => e.average_score > 0)
-            .reduce((acc, e, _, arr) => acc + e.average_score / arr.length, 0),
-        ),
+          user_id: exam.user_id || null,
+        }));
+
+        const currentInstructorId = user?.id;
+        const instructorExams = currentInstructorId
+          ? allFetchedExams.filter(
+              (exam) => exam.user_id === currentInstructorId
+            )
+          : [];
+
+        const calculatedStats = {
+          totalExams: instructorExams.length,
+          activeExams: instructorExams.filter((e) => e.status === "active")
+            .length,
+          completedExams: instructorExams.filter(
+            (e) => e.status === "completed"
+          ).length,
+          totalSubmissions: instructorExams.reduce(
+            (acc, e) => acc + e.submissions,
+            0
+          ),
+          averageScore: Math.round(
+            instructorExams
+              .filter((e) => e.average_score > 0)
+              .reduce((acc, e, _, arr) => acc + e.average_score / arr.length, 0)
+          ),
+        };
+
+        setExams(instructorExams);
+        setFilteredExams(instructorExams);
+        setStats(calculatedStats);
+      } catch (error) {
+        console.error("Failed to fetch exams:", error);
+      } finally {
+        setLoading(false);
       }
+    };
 
-      setExams(mockExams)
-      setFilteredExams(mockExams)
-      setStats(mockStats)
-      setLoading(false)
-    }
+    fetchExams();
+  }, [user]);
 
-    fetchExams()
-  }, [])
-
-  // Filter and search exams
   useEffect(() => {
     const filtered = exams.filter((exam) => {
       const matchesSearch =
         exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        exam.description.toLowerCase().includes(searchTerm.toLowerCase())
+        exam.description.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesStatus = statusFilter === "" || exam.status === statusFilter
+      const matchesStatus = statusFilter === "" || exam.status === statusFilter;
 
-      return matchesSearch && matchesStatus
-    })
+      return matchesSearch && matchesStatus;
+    });
 
-    // Sort exams
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "recent":
-          return new Date(b.updated_at) - new Date(a.updated_at)
+          return new Date(b.updated_at) - new Date(a.updated_at);
         case "name":
-          return a.name.localeCompare(b.name)
+          return a.name.localeCompare(b.name);
         case "date":
-          return new Date(a.exam_date) - new Date(b.exam_date)
+          return new Date(a.exam_date) - new Date(b.exam_date);
         case "submissions":
-          return b.submissions - a.submissions
+          return b.submissions - a.submissions;
         case "score":
-          return b.average_score - a.average_score
+          return b.average_score - a.average_score;
         default:
-          return 0
+          return 0;
       }
-    })
+    });
 
-    setFilteredExams(filtered)
-    setCurrentPage(1)
-  }, [exams, searchTerm, statusFilter, sortBy])
+    setFilteredExams(filtered);
+    setCurrentPage(1);
+  }, [exams, searchTerm, statusFilter, sortBy]);
 
-  // Pagination
-  const indexOfLastExam = currentPage * examsPerPage
-  const indexOfFirstExam = indexOfLastExam - examsPerPage
-  const currentExams = filteredExams.slice(indexOfFirstExam, indexOfLastExam)
-  const totalPages = Math.ceil(filteredExams.length / examsPerPage)
+  const indexOfLastExam = currentPage * examsPerPage;
+  const indexOfFirstExam = indexOfLastExam - examsPerPage;
+  const currentExams = filteredExams.slice(indexOfFirstExam, indexOfLastExam);
+  const totalPages = Math.ceil(filteredExams.length / examsPerPage);
 
   const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber)
-  }
+    setCurrentPage(pageNumber);
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
       case "active":
-        return "bg-green-100 text-green-800 border-green-200"
+        return "bg-green-100 text-green-800 border-green-200";
       case "draft":
-        return "bg-gray-100 text-gray-800 border-gray-200"
+        return "bg-gray-100 text-gray-800 border-gray-200";
       case "completed":
-        return "bg-blue-100 text-blue-800 border-blue-200"
+        return "bg-blue-100 text-blue-800 border-blue-200";
       case "scheduled":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200"
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
       default:
-        return "bg-gray-100 text-gray-800 border-gray-200"
+        return "bg-gray-100 text-gray-800 border-gray-200";
     }
-  }
+  };
 
   const getStatusIcon = (status) => {
     switch (status) {
       case "active":
-        return <CheckCircle className="h-4 w-4" />
+        return <CheckCircle className="h-4 w-4" />;
       case "draft":
-        return <FileText className="h-4 w-4" />
+        return <FileText className="h-4 w-4" />;
       case "completed":
-        return <CheckCircle className="h-4 w-4" />
+        return <CheckCircle className="h-4 w-4" />;
       case "scheduled":
-        return <Clock className="h-4 w-4" />
+        return <Clock className="h-4 w-4" />;
       default:
-        return <AlertCircle className="h-4 w-4" />
+        return <AlertCircle className="h-4 w-4" />;
     }
-  }
+  };
 
   const handleCreateExam = () => {
-    navigate("/instructor/exam-builder")
-  }
+    navigate("/instructor/exams-instructor");
+  };
 
   const handleViewExam = (examId) => {
-    navigate(`/instructor/exam/${examId}`)
-  }
+    setSelectedExamId(examId);
+    setIsModalOpen(true);
+    setShowDropdown(null);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedExamId(null);
+  };
 
   const handleEditExam = (examId) => {
-    navigate(`/instructor/exam/${examId}/edit`)
-  }
+    navigate(`/instructor/exam-builder/${examId}`);
+  };
 
   const handleDeleteExam = async (examId) => {
-    if (window.confirm("Are you sure you want to delete this exam? This action cannot be undone.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to delete this exam? This action cannot be undone."
+      )
+    ) {
       try {
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 500))
-        setExams(exams.filter((exam) => exam.id !== examId))
+        await examAPI.delete(examId);
+        setExams(exams.filter((exam) => exam.id !== examId));
       } catch (err) {
-        alert("Error deleting exam: " + err.message)
+        alert("Error deleting exam: " + err.message);
+        console.error("Delete exam error:", err);
       }
     }
-  }
+  };
 
   const statCards = [
     {
@@ -250,7 +241,7 @@ const ExamsInstructor = () => {
       color: "from-orange-500 to-orange-600",
       bgColor: "from-orange-50 to-orange-100",
     },
-  ]
+  ];
 
   if (loading) {
     return (
@@ -272,7 +263,7 @@ const ExamsInstructor = () => {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -282,11 +273,19 @@ const ExamsInstructor = () => {
       <div className="pt-16 p-8">
         <div className="max-w-7xl mx-auto">
           {/* Page Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8"
+          >
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h1 className="text-4xl font-bold text-gray-800 mb-4">My Exams</h1>
-                <p className="text-xl text-gray-600">Create and manage your Lebanese Sign Language exams.</p>
+                <h1 className="text-4xl font-bold text-gray-800 mb-4">
+                  My Exams
+                </h1>
+                <p className="text-xl text-gray-600">
+                  Create and manage your Lebanese Sign Language exams.
+                </p>
               </div>
               <motion.button
                 whileHover={{ scale: 1.02 }}
@@ -303,7 +302,7 @@ const ExamsInstructor = () => {
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {statCards.map((stat, index) => {
-              const Icon = stat.icon
+              const Icon = stat.icon;
               return (
                 <motion.div
                   key={stat.title}
@@ -314,8 +313,12 @@ const ExamsInstructor = () => {
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
-                      <p className="text-3xl font-bold text-gray-800">{stat.value}</p>
+                      <p className="text-sm font-medium text-gray-600 mb-1">
+                        {stat.title}
+                      </p>
+                      <p className="text-3xl font-bold text-gray-800">
+                        {stat.value}
+                      </p>
                     </div>
                     <div
                       className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-xl flex items-center justify-center`}
@@ -324,7 +327,7 @@ const ExamsInstructor = () => {
                     </div>
                   </div>
                 </motion.div>
-              )
+              );
             })}
           </div>
 
@@ -396,7 +399,7 @@ const ExamsInstructor = () => {
                       <div className="flex items-center space-x-2">
                         <span
                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                            exam.status,
+                            exam.status
                           )}`}
                         >
                           {getStatusIcon(exam.status)}
@@ -405,7 +408,11 @@ const ExamsInstructor = () => {
                       </div>
                       <div className="relative">
                         <button
-                          onClick={() => setShowDropdown(showDropdown === exam.id ? null : exam.id)}
+                          onClick={() =>
+                            setShowDropdown(
+                              showDropdown === exam.id ? null : exam.id
+                            )
+                          }
                           className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
                         >
                           <MoreVertical className="h-4 w-4 text-gray-500" />
@@ -414,8 +421,8 @@ const ExamsInstructor = () => {
                           <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
                             <button
                               onClick={() => {
-                                handleViewExam(exam.id)
-                                setShowDropdown(null)
+                                handleViewExam(exam.id);
+                                setShowDropdown(null);
                               }}
                               className="flex items-center space-x-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                             >
@@ -424,18 +431,8 @@ const ExamsInstructor = () => {
                             </button>
                             <button
                               onClick={() => {
-                                handleEditExam(exam.id)
-                                setShowDropdown(null)
-                              }}
-                              className="flex items-center space-x-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            >
-                              <Edit className="h-4 w-4" />
-                              <span>Edit Exam</span>
-                            </button>
-                            <button
-                              onClick={() => {
-                                handleDeleteExam(exam.id)
-                                setShowDropdown(null)
+                                handleDeleteExam(exam.id);
+                                setShowDropdown(null);
                               }}
                               className="flex items-center space-x-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                             >
@@ -447,8 +444,12 @@ const ExamsInstructor = () => {
                       </div>
                     </div>
 
-                    <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-2">{exam.name}</h3>
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{exam.description}</p>
+                    <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-2">
+                      {exam.name}
+                    </h3>
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                      {exam.description}
+                    </p>
                   </div>
 
                   {/* Exam Stats */}
@@ -456,7 +457,9 @@ const ExamsInstructor = () => {
                     <div className="grid grid-cols-2 gap-4 text-xs text-gray-500 mb-4">
                       <div className="flex items-center">
                         <Calendar className="h-3 w-3 mr-1" />
-                        {new Date(exam.exam_date).toLocaleDateString()}
+                        {exam.exam_date
+                          ? new Date(exam.exam_date).toLocaleDateString()
+                          : "N/A"}
                       </div>
                       <div className="flex items-center">
                         <Clock className="h-3 w-3 mr-1" />
@@ -476,7 +479,9 @@ const ExamsInstructor = () => {
                       <div className="bg-blue-50 rounded-lg p-3">
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-gray-600">Average Score</span>
-                          <span className="font-medium text-blue-600">{exam.average_score.toFixed(1)}%</span>
+                          <span className="font-medium text-blue-600">
+                            {exam.average_score.toFixed(1)}%
+                          </span>
                         </div>
                         <div className="mt-2 bg-blue-200 rounded-full h-2">
                           <div
@@ -503,15 +508,6 @@ const ExamsInstructor = () => {
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => handleEditExam(exam.id)}
-                        className="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-2 px-3 rounded-lg text-sm font-medium hover:shadow-lg transition-all flex items-center justify-center"
-                      >
-                        <Edit className="h-4 w-4 mr-1" />
-                        Edit
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
                         onClick={() => handleDeleteExam(exam.id)}
                         className="bg-gradient-to-r from-red-500 to-red-600 text-white py-2 px-3 rounded-lg text-sm font-medium hover:shadow-lg transition-all"
                       >
@@ -530,7 +526,9 @@ const ExamsInstructor = () => {
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FileText className="h-8 w-8 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-800 mb-2">No exams found</h3>
+              <h3 className="text-lg font-medium text-gray-800 mb-2">
+                No exams found
+              </h3>
               <p className="text-gray-500 mb-6">
                 {searchTerm || statusFilter
                   ? "Try adjusting your search or filters"
@@ -563,21 +561,23 @@ const ExamsInstructor = () => {
                 <ChevronLeft className="h-5 w-5" />
               </motion.button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <motion.button
-                  key={page}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handlePageChange(page)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === page
-                      ? "bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-lg"
-                      : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
-                  }`}
-                >
-                  {page}
-                </motion.button>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <motion.button
+                    key={page}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handlePageChange(page)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                      currentPage === page
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-lg"
+                        : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
+                    }`}
+                  >
+                    {page}
+                  </motion.button>
+                )
+              )}
 
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -594,9 +594,27 @@ const ExamsInstructor = () => {
       </div>
 
       {/* Click outside to close dropdown */}
-      {showDropdown && <div className="fixed inset-0 z-5" onClick={() => setShowDropdown(null)} />}
-    </div>
-  )
-}
+      {showDropdown && (
+        <div
+          className="fixed inset-0 z-5"
+          onClick={() => setShowDropdown(null)}
+        />
+      )}
 
-export default ExamsInstructor
+      {/* Custom Modal for Exam Details */}
+      <CustomModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title="Exam Details"
+        description="Detailed view of the selected exam."
+        className="max-w-4xl"
+      >
+        {selectedExamId && (
+          <ExamViewer examId={selectedExamId} onClose={handleCloseModal} />
+        )}
+      </CustomModal>
+    </div>
+  );
+};
+
+export default ExamsInstructor;
