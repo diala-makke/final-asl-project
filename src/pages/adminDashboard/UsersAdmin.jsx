@@ -65,14 +65,15 @@ const UsersAdmin = () => {
     }
   };
 
-  const handleEditUser = async (userId, userData) => {
-    try {
-      await userAPI.updateUserProfile(userId, userData);
-      fetchUsers();
-    } catch (error) {
-      console.error("Failed to update user:", error);
-    }
-  };
+ const handleEditUser = async (userId, userData) => {
+  try {
+    await userAPI.updateUserRole(userId, { role_id: userData.role_id });
+    fetchUsers();
+  } catch (error) {
+    console.error("Failed to update user role:", error);
+  }
+};
+
 
   const handleDeleteUser = async (userId) => {
     try {
@@ -115,7 +116,7 @@ const UsersAdmin = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
       <NavbarAdmin />
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">

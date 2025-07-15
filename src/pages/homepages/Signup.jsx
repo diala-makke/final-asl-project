@@ -50,7 +50,7 @@ const handleSubmit = async (e) => {
   try {
     // Step 1: Register user using authAPI
     const registerResponse = await authAPI.signup(formData);
-    console.log("✅ Registered successfully:", registerResponse.data);
+    console.log(" Registered successfully:", registerResponse.data);
 
     // Step 2: Auto-login using authAPI
     const loginResponse = await authAPI.login({

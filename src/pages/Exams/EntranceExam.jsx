@@ -29,7 +29,7 @@ const EntranceExam = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const examId = 3;
+  const examId = 4;
 
   const handleImageUpload = (questionId, event) => {
     const file = event.target.files[0];

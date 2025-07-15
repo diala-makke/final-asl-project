@@ -21,7 +21,10 @@ const { lessonId, videoId , courseId } = useParams();
     const [activeTab, setActiveTab] = useState("playlist")
     const [course, setCourse] = useState(null)
     const [chapter, setChapter] = useState(null)
-    const [loading, setLoading] = useState(true)
+const [pageLoading, setPageLoading] = useState(true)
+const [videoLoading, setVideoLoading] = useState(false)
+
+const [loading, setLoading] = useState(false)
     const location = useLocation();
 
     // FOR VIDEO CONTROLLER 
@@ -138,7 +141,7 @@ const handleVideoAutoComplete = (videoId) => {
     localStorage.setItem(key, JSON.stringify([...completed]));
   }
 
-  // ✅ Call markVideoAsCompleted from VideoPlaylist (if needed)
+  //  Call markVideoAsCompleted from VideoPlaylist (if needed)
   if (typeof videoPlaylistRef.current?.markVideoAsCompleted === "function") {
     videoPlaylistRef.current.markVideoAsCompleted(videoId);
   }
@@ -153,7 +156,11 @@ const handleVideoAutoComplete = (videoId) => {
 useEffect(() => {
   const fetchLessonData = async () => {
     try {
-      setLoading(true)
+        if (!currentLesson) {
+          setPageLoading(true)
+        } else {
+          setVideoLoading(true)
+        }
       const response = await videoAPI.getByLesson(lessonId)
       const videos = response.data
 
@@ -203,7 +210,8 @@ useEffect(() => {
     } catch (err) {
       console.error("Error loading videos", err)
     } finally {
-      setLoading(false)
+setPageLoading(false)
+setVideoLoading(false)
     }
   }
 

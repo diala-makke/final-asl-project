@@ -120,7 +120,7 @@ const UserManagementTable = ({
 
     try {
       if (editingUser) {
-        await onEditUser(editingUser.id, formData)
+        await onEditUser(editingUser.id, { role_id: formData.role_id })
       } else {
         await onAddUser(formData)
       }
@@ -322,26 +322,17 @@ const UserManagementTable = ({
                       </td>
 
                       <td className="py-4 px-6">
-                        <div className="flex justify-center space-x-2">
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => handleOpenModal(user)}
-                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                            title="Edit User"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </motion.button>
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => handleDelete(user.id)}
-                            className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                            title="Delete User"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </motion.button>
-                        </div>
+                       <div className="flex justify-center">
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={() => handleOpenModal(user)}
+                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                              title="Edit User"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </motion.button>
+                          </div>
                       </td>
                     </motion.tr>
                   ))}
@@ -482,6 +473,7 @@ const UserManagementTable = ({
                             type="text"
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            disabled={!!editingUser}
                             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
                             placeholder="Enter full name"
                             required
@@ -498,6 +490,7 @@ const UserManagementTable = ({
                             type="email"
                             value={formData.email}
                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            disabled={!!editingUser}
                             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
                             placeholder="Enter email address"
                             required
@@ -514,6 +507,7 @@ const UserManagementTable = ({
                             type="tel"
                             value={formData.phone_nb}
                             onChange={(e) => setFormData({ ...formData, phone_nb: e.target.value })}
+                            disabled={!!editingUser}
                             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
                             placeholder="Enter phone number"
                             required
@@ -530,6 +524,7 @@ const UserManagementTable = ({
                             type="date"
                             value={formData.dob}
                             onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
+                            disabled={!!editingUser}
                             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
                             required
                           />
@@ -574,6 +569,7 @@ const UserManagementTable = ({
                           <select
                             value={formData.level_id}
                             onChange={(e) => setFormData({ ...formData, level_id: e.target.value })}
+                            disabled={!!editingUser}
                             className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
                           >
                             <option value="">Select Level (Optional)</option>
@@ -599,6 +595,7 @@ const UserManagementTable = ({
                       <textarea
                         value={formData.address}
                         onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                        disabled={!!editingUser}
                         className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors resize-none"
                         placeholder="Enter complete address"
                         rows="3"

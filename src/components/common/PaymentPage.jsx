@@ -27,7 +27,7 @@ const PaymentPage = ({
  const handlePaymentSubmit = async () => {
   setPaymentStatus(null)
   try {
-    const response = await paymentAPI.pay(levelId) // ✅ Don't send extra data
+    const response = await paymentAPI.pay(levelId) //  Don't send extra data
 
     if (response.data?.url) {
       window.location.href = response.data.url

@@ -27,7 +27,7 @@ const QASection = ({ videoId }) => {
   title: `Comment by ${c.user_name || "Unknown"}`,
   content: c.content,
   author: c.user_name || "Unknown",
-  authorId: c.user_id, // ✅ correct field
+  authorId: c.user_id, //  correct field
   authorAvatar: "/placeholder.svg",
   timestamp: new Date(c.created_at).toLocaleString(),
   upvotes: 0,
@@ -37,7 +37,7 @@ const QASection = ({ videoId }) => {
     id: `${i + 1}-${j}`,
     content: r.content,
     author: r.user_name || "Unknown",
-    authorId: r.user_id, // ✅ correct field if returned
+    authorId: r.user_id, //  correct field if returned
     authorAvatar: "/placeholder.svg",
     timestamp: new Date(r.created_at).toLocaleString(),
   }))

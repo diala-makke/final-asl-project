@@ -43,7 +43,7 @@ useEffect(() => {
   if (!user || !token) {
     console.error("🚫 User not authenticated or token missing.");
   } else {
-    console.log("✅ Authenticated user:", user);
+    console.log(" Authenticated user:", user);
   }
 }, [user, token]);
 
@@ -75,7 +75,7 @@ const createAnnouncement = async (message) => {
   try {
     console.log("📤 Creating announcement:", message);
     const response = await announcementAPI.create({ message });
-    console.log("✅ Announcement created:", response.data.announcement);
+    console.log(" Announcement created:", response.data.announcement);
     setAnnouncements((prev) => [...prev, response.data.announcement]);
   } catch (err) {
     console.error("❌ Error creating announcement:", err);
@@ -97,7 +97,7 @@ const updateAnnouncement = async (id, updatedMessage) => {
     const response = await announcementAPI.update(id, {
       message: updatedMessage,
     });
-    console.log("✅ Updated:", response.data.announcement);
+    console.log(" Updated:", response.data.announcement);
     setAnnouncements((prev) =>
       prev.map((a) => (a.id === id ? response.data.announcement : a))
     );
@@ -119,7 +119,7 @@ const updateAnnouncement = async (id, updatedMessage) => {
     console.log(`🗑 Deleting announcement with ID: ${id}`);
     await announcementAPI.delete(id);
     setAnnouncements((prev) => prev.filter((a) => a.id !== id));
-    console.log("✅ Deleted announcement:", id);
+    console.log(" Deleted announcement:", id);
   } catch (err) {
     console.error(`❌ Error deleting announcement ${id}:`, err);
     if (err.response) {

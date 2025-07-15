@@ -1,108 +1,219 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { AnimatePresence, motion } from "framer-motion"
-import { Search, Filter, Eye, FileText, ChevronLeft, ChevronRight } from "lucide-react"
-import NavbarAdmin from "./NavbarAdmin"
-import { examSubmissionAPI } from "../../api"
-import CustomModal from "../../components/common/CustomModal"
-import ExamSubmissionViewer from "../../components/common/ExamSubmissionViewer"
+import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  User,
+  Award,
+  Clock,
+  Loader2,
+} from "lucide-react";
+import NavbarAdmin from "./NavbarAdmin";
+import { examSubmissionAPI, examAPI } from "../../api";
 
 const ExamSubmissionsAdmin = () => {
-  const [allSubmissions, setAllSubmissions] = useState([])
-  const [filteredSubmissions, setFilteredSubmissions] = useState([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("")
-  const [sortBy, setSortBy] = useState("recent")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [submissionsPerPage] = useState(10)
-  const [loading, setLoading] = useState(true)
+  const [submissions, setSubmissions] = useState([]);
+  const [filteredSubmissions, setFilteredSubmissions] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("recent");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [submissionsPerPage] = useState(10);
+  const [loading, setLoading] = useState(true);
+  const [gradeLoading, setGradeLoading] = useState({});
 
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState(null)
+  useEffect(() => {
+    const fetchMergedSubmissions = async () => {
+      setLoading(true);
+      try {
+        // Get all exam submissions
+        const response = await examSubmissionAPI.getAll();
+        const allSubmissions = response.data;
 
-  const fetchAllSubmissions = async () => {
-    setLoading(true)
-    try {
-      const response = await examSubmissionAPI.getAll()
-      // Assuming the API returns submissions with student_name, exam_name, instructor_name
-      // If not, you'd need to fetch additional data (e.g., exam details, user details)
-      // and enrich the submission objects here.
-      setAllSubmissions(response.data)
-    } catch (error) {
-      console.error("Failed to fetch all exam submissions:", error)
-    } finally {
-      setLoading(false)
+        // Group submissions by student and exam
+        const submissionsByStudent = {};
+
+        allSubmissions.forEach((submission) => {
+          const studentId = submission.student_id;
+          const examId = submission.exam_id;
+
+          if (!submissionsByStudent[studentId]) {
+            submissionsByStudent[studentId] = {};
+          }
+
+          if (!submissionsByStudent[studentId][examId]) {
+            submissionsByStudent[studentId][examId] = {
+              studentId: studentId,
+              studentName: submission.student_name,
+              examId: examId,
+              examName: submission.exam_name,
+              submissions: [],
+            };
+          }
+
+          submissionsByStudent[studentId][examId].submissions.push({
+            score: submission.score,
+            submittedAt: submission.submitted_at,
+          });
+        });
+
+        // Process the grouped data to merge multiple submissions
+        const mergedSubmissions = [];
+
+        for (const studentId in submissionsByStudent) {
+          const studentExams = submissionsByStudent[studentId];
+
+          for (const examId in studentExams) {
+            const examData = studentExams[examId];
+
+            // If there are multiple submissions, find the one with the highest score
+            if (examData.submissions.length > 1) {
+              examData.submissions.sort((a, b) => {
+                // Sort by score descending, then by submission date descending
+                if (b.score !== a.score) {
+                  return b.score - a.score;
+                }
+                return new Date(b.submittedAt) - new Date(a.submittedAt);
+              });
+            }
+
+            // Take the first (best) submission
+            const bestSubmission = examData.submissions[0];
+
+            mergedSubmissions.push({
+              studentId: examData.studentId,
+              studentName: examData.studentName,
+              examId: examData.examId,
+              examName: examData.examName,
+              score: bestSubmission.score,
+              submittedAt: bestSubmission.submittedAt,
+              // Initialize with the existing score, will be updated after grade fetch
+              calculatedScore: bestSubmission.score,
+            });
+          }
+        }
+
+        setSubmissions(mergedSubmissions);
+        setFilteredSubmissions(mergedSubmissions);
+
+        // Now fetch grades for each student-exam combination
+        fetchGradesForSubmissions(mergedSubmissions);
+      } catch (error) {
+        console.error("Error fetching exam submissions:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const fetchGradesForSubmissions = async (submissionsList) => {
+      try {
+        const updatedSubmissions = [...submissionsList];
+
+        for (let i = 0; i < updatedSubmissions.length; i++) {
+          const submission = updatedSubmissions[i];
+          setGradeLoading((prev) => ({
+            ...prev,
+            [`${submission.studentId}-${submission.examId}`]: true,
+          }));
+
+          try {
+            // Call the gradeStudent API endpoint
+            const gradeResponse = await examAPI.gradeStudent(
+              submission.examId,
+              submission.studentId
+            );
+
+            // Update the calculated score with the graded score
+            updatedSubmissions[i].calculatedScore = gradeResponse.data.score;
+          } catch (error) {
+            console.error(
+              `Error fetching grade for student ${submission.studentId} exam ${submission.examId}:`,
+              error
+            );
+            // Keep the original score if grade fetch fails
+            updatedSubmissions[i].calculatedScore = submission.score;
+          } finally {
+            setGradeLoading((prev) => ({
+              ...prev,
+              [`${submission.studentId}-${submission.examId}`]: false,
+            }));
+          }
+        }
+
+        setSubmissions(updatedSubmissions);
+        setFilteredSubmissions(updatedSubmissions);
+      } catch (error) {
+        console.error("Error fetching grades:", error);
+      }
+    };
+
+    fetchMergedSubmissions();
+  }, []);
+
+  // Filter and search submissions
+  useEffect(() => {
+    let filtered = [...submissions];
+
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(
+        (sub) =>
+          sub.studentName.toLowerCase().includes(term) ||
+          sub.examName.toLowerCase().includes(term)
+      );
     }
-  }
 
-  useEffect(() => {
-    fetchAllSubmissions()
-  }, [])
-
-  useEffect(() => {
-    const filtered = allSubmissions.filter((submission) => {
-      const matchesSearch =
-        submission.student_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        submission.exam_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        submission.instructor_name?.toLowerCase().includes(searchTerm.toLowerCase())
-
-      const matchesStatus = statusFilter === "" || submission.status === statusFilter
-
-      return matchesSearch && matchesStatus
-    })
-
+    // Sort submissions
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "recent":
-          return new Date(b.submitted_at) - new Date(a.submitted_at)
-        case "student_name":
-          return a.student_name.localeCompare(b.student_name)
-        case "exam_name":
-          return a.exam_name.localeCompare(b.exam_name)
-        case "score":
-          return (b.score || 0) - (a.score || 0)
+          return new Date(b.submittedAt) - new Date(a.submittedAt);
+        case "oldest":
+          return new Date(a.submittedAt) - new Date(b.submittedAt);
+        case "name":
+          return a.studentName.localeCompare(b.studentName);
+        case "exam":
+          return a.examName.localeCompare(b.examName);
+        case "score-high":
+          return b.calculatedScore - a.calculatedScore;
+        case "score-low":
+          return a.calculatedScore - b.calculatedScore;
         default:
-          return 0
+          return 0;
       }
-    })
+    });
 
-    setFilteredSubmissions(filtered)
-    setCurrentPage(1)
-  }, [allSubmissions, searchTerm, statusFilter, sortBy])
+    setFilteredSubmissions(filtered);
+    setCurrentPage(1);
+  }, [submissions, searchTerm, sortBy]);
 
-  const indexOfLastSubmission = currentPage * submissionsPerPage
-  const indexOfFirstSubmission = indexOfLastSubmission - submissionsPerPage
-  const currentSubmissions = filteredSubmissions.slice(indexOfFirstSubmission, indexOfLastSubmission)
-  const totalPages = Math.ceil(filteredSubmissions.length / submissionsPerPage)
+  // Pagination
+  const indexOfLastSubmission = currentPage * submissionsPerPage;
+  const indexOfFirstSubmission = indexOfLastSubmission - submissionsPerPage;
+  const currentSubmissions = filteredSubmissions.slice(
+    indexOfFirstSubmission,
+    indexOfLastSubmission
+  );
+  const totalPages = Math.ceil(filteredSubmissions.length / submissionsPerPage);
 
   const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber)
-  }
+    setCurrentPage(pageNumber);
+  };
 
-  const handleViewSubmission = (submissionId) => {
-    setSelectedSubmissionId(submissionId)
-    setIsModalOpen(true)
-  }
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false)
-    setSelectedSubmissionId(null)
-    fetchAllSubmissions() // Refresh data after modal closes (in case grades were updated)
-  }
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "graded":
-        return "bg-green-100 text-green-800"
-      case "submitted":
-        return "bg-blue-100 text-blue-800"
-      case "pending_grading":
-        return "bg-yellow-100 text-yellow-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   if (loading) {
     return (
@@ -111,33 +222,37 @@ const ExamSubmissionsAdmin = () => {
         <div className="pt-16 p-8">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-            <div className="grid md:grid-cols-4 gap-6 mb-8">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-32 bg-gray-200 rounded-2xl"></div>
+            <div className="h-32 bg-gray-200 rounded-2xl"></div>
+            <div className="grid gap-4 mt-6">
+              {[...Array(10)].map((_, i) => (
+                <div key={i} className="h-16 bg-gray-200 rounded-lg"></div>
               ))}
             </div>
-            <div className="h-96 bg-gray-200 rounded-2xl"></div>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
       <NavbarAdmin />
 
       <div className="pt-16 p-8">
         <div className="max-w-7xl mx-auto">
           {/* Page Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h1 className="text-4xl font-bold text-gray-800 mb-4">All Exam Submissions</h1>
-                <p className="text-xl text-gray-600">
-                  View and manage all student exam submissions across the platform.
-                </p>
-              </div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8"
+          >
+            <div className="mb-6">
+              <h1 className="text-4xl font-bold text-gray-800 mb-4">
+                Exam Submissions
+              </h1>
+              <p className="text-xl text-gray-600">
+                View all student exam submissions with their calculated grades.
+              </p>
             </div>
           </motion.div>
 
@@ -150,39 +265,26 @@ const ExamSubmissionsAdmin = () => {
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                   <input
                     type="text"
-                    placeholder="Search submissions (student, exam, instructor)..."
+                    placeholder="Search students or exams..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
                   />
                 </div>
 
-                {/* Status Filter */}
-                <div className="relative min-w-[150px]">
-                  <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
-                  >
-                    <option value="">All Status</option>
-                    <option value="submitted">Submitted</option>
-                    <option value="graded">Graded</option>
-                    <option value="pending_grading">Pending Grading</option>
-                  </select>
-                </div>
-
                 {/* Sort By */}
-                <div className="relative min-w-[150px]">
+                <div className="relative min-w-[200px]">
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
                   >
-                    <option value="recent">Recently Submitted</option>
-                    <option value="student_name">Student Name</option>
-                    <option value="exam_name">Exam Name</option>
-                    <option value="score">Score</option>
+                    <option value="recent">Most Recent</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="name">Student Name (A-Z)</option>
+                    <option value="exam">Exam Name (A-Z)</option>
+                    <option value="score-high">Highest Score</option>
+                    <option value="score-low">Lowest Score</option>
                   </select>
                 </div>
               </div>
@@ -191,98 +293,148 @@ const ExamSubmissionsAdmin = () => {
 
           {/* Submissions Table */}
           <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 overflow-hidden">
-            {filteredSubmissions.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <FileText className="h-8 w-8 text-gray-400" />
-                </div>
-                <h3 className="text-lg font-medium text-gray-800 mb-2">No submissions found</h3>
-                <p className="text-gray-500 mb-6">
-                  {searchTerm || statusFilter
-                    ? "Try adjusting your search or filters"
-                    : "There are no exam submissions yet."}
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Student
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Exam
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Instructor
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Submitted On
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Score
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    <AnimatePresence>
-                      {currentSubmissions.map((submission) => (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Student
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Exam
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Score
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    >
+                      Submitted At
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {currentSubmissions.length > 0 ? (
+                    currentSubmissions.map((submission, index) => {
+                      const isLoading =
+                        gradeLoading[
+                          `${submission.studentId}-${submission.examId}`
+                        ];
+                      return (
                         <motion.tr
-                          key={submission.id}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -20 }}
-                          transition={{ duration: 0.2 }}
+                          key={index}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: index * 0.05 }}
                           className="hover:bg-gray-50"
                         >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {submission.student_name}
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+                                <User className="h-5 w-5 text-purple-600" />
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {submission.studentName}
+                                </div>
+                              </div>
+                            </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{submission.exam_name}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                            {submission.instructor_name || "N/A"}
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                <FileText className="h-5 w-5 text-blue-600" />
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {submission.examName}
+                                </div>
+                              </div>
+                            </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                            {new Date(submission.submitted_at).toLocaleString()}
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              {isLoading ? (
+                                <div className="flex items-center justify-center h-10 w-10">
+                                  <Loader2 className="h-5 w-5 animate-spin text-gray-500" />
+                                </div>
+                              ) : (
+                                <>
+                                  <div
+                                    className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${
+                                      submission.calculatedScore >= 70
+                                        ? "bg-green-100"
+                                        : submission.calculatedScore >= 50
+                                        ? "bg-yellow-100"
+                                        : "bg-red-100"
+                                    }`}
+                                  >
+                                    <Award
+                                      className={`h-5 w-5 ${
+                                        submission.calculatedScore >= 70
+                                          ? "text-green-600"
+                                          : submission.calculatedScore >= 50
+                                          ? "text-yellow-600"
+                                          : "text-red-600"
+                                      }`}
+                                    />
+                                  </div>
+                                  <div className="ml-4">
+                                    <div
+                                      className={`text-sm font-bold ${
+                                        submission.calculatedScore >= 70
+                                          ? "text-green-600"
+                                          : submission.calculatedScore >= 50
+                                          ? "text-yellow-600"
+                                          : "text-red-600"
+                                      }`}
+                                    >
+                                      {submission.calculatedScore}%
+                                    </div>
+                                   
+                                  </div>
+                                </>
+                              )}
+                            </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                            <span className="font-bold text-purple-700">
-                              {submission.score !== null ? `${submission.score.toFixed(0)}%` : "N/A"}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <span
-                              className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(
-                                submission.status,
-                              )}`}
-                            >
-                              {submission.status.replace("_", " ")}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <motion.button
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() => handleViewSubmission(submission.id)}
-                              className="text-blue-600 hover:text-blue-900 p-2 rounded-full hover:bg-blue-50 transition-colors"
-                            >
-                              <Eye className="h-5 w-5" />
-                            </motion.button>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
+                                <Clock className="h-5 w-5 text-gray-600" />
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm text-gray-900">
+                                  {formatDate(submission.submittedAt)}
+                                </div>
+                              </div>
+                            </div>
                           </td>
                         </motion.tr>
-                      ))}
-                    </AnimatePresence>
-                  </tbody>
-                </table>
-              </div>
-            )}
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan="4"
+                        className="px-6 py-4 text-center text-sm text-gray-500"
+                      >
+                        No submissions found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Pagination */}
@@ -298,21 +450,23 @@ const ExamSubmissionsAdmin = () => {
                 <ChevronLeft className="h-5 w-5" />
               </motion.button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <motion.button
-                  key={page}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handlePageChange(page)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === page
-                      ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-                      : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
-                  }`}
-                >
-                  {page}
-                </motion.button>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <motion.button
+                    key={page}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handlePageChange(page)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                      currentPage === page
+                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                        : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
+                    }`}
+                  >
+                    {page}
+                  </motion.button>
+                )
+              )}
 
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -327,25 +481,8 @@ const ExamSubmissionsAdmin = () => {
           )}
         </div>
       </div>
-
-      {/* Custom Modal for Exam Submission Details */}
-      <CustomModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        title="Exam Submission Details"
-        description="Detailed view of the student's exam submission and answers."
-        className="max-w-4xl"
-      >
-        {selectedSubmissionId && (
-          <ExamSubmissionViewer
-            submissionId={selectedSubmissionId}
-            onClose={handleCloseModal}
-            onGradeUpdate={fetchAllSubmissions} // Pass callback to refresh data
-          />
-        )}
-      </CustomModal>
     </div>
-  )
-}
+  );
+};
 
-export default ExamSubmissionsAdmin
+export default ExamSubmissionsAdmin;

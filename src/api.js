@@ -56,7 +56,16 @@ export const authAPI = {
 // USER APIS
 
 export const userAPI = {
-  createUser: (data) => api.post("api/users", data),
+  create: (data) => {
+  if (data instanceof FormData) {
+    return api.post("api/videos", data, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  }
+  return api.post("api/videos", data);
+},
   getUserById: (id) => api.get(`api/users/${id}`),
   // updateUserProfileById: (id, data) => api.put(`api/users/${id}/profile`, data),
   deleteUserById: (id) => api.delete(`api/users/${id}`), // Soft-delete (updates deleted_at)
@@ -257,6 +266,22 @@ export const certificateAPI = {
   // fetch all certificates for the logged-in user
   getAllForUser: () =>
     api.get("api/certificates"),
+};
+
+
+// RATING API
+export const ratingAPI = {
+  // Create or update a rating for a video
+  rateVideo: (data) => api.post("api/rate", data),
+
+  // Get all ratings for a video
+  getVideoRatings: (videoId) => api.get(`api/rate/video/${videoId}`),
+
+  // Get the current user's rating for a video
+  getUserRating: (videoId) => api.get(`api/rate/video/${videoId}/user`),
+
+  // Delete the user's rating
+  deleteRating: (id) => api.delete(`api/rate/${id}`),
 };
 
 // PAYMENT API

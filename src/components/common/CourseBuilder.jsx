@@ -55,12 +55,12 @@ import axios from "axios";
     //  Update initial levelForm state
     const [levelForm, setLevelForm] = useState({ name: "", is_paid: false, price: 0 })
 
-    // 👇 Remove is_paid and price from courseForm
+    //  Remove is_paid and price from courseForm
     const [courseForm, setCourseForm] = useState({
             title: "",
             description: "",
             level_id: "",
-            duration: 1, // default value
+            // duration: 1, // default value
             // user_id: ""
             });
 
@@ -80,7 +80,6 @@ import axios from "axios";
     const [lessonForm, setLessonForm] = useState({
   title: "",
   course_id: "",
-  duration_minutes: 0,
   order: 1,
   image_url: "",
 });
@@ -88,13 +87,27 @@ import axios from "axios";
     const [uploadProgress, setUploadProgress] = useState({})
     const [showCoursePreview, setShowCoursePreview] = useState(false)
 
-    // Mock data - replace with actual API calls
+    useEffect(() => {
+  const fetchCourses = async () => {
+    try {
+      const res = await courseAPI.getAll();
+      console.log("Courses from API:", res.data);
+      setCourses(res.data);
+    } catch (err) {
+      console.error("Failed to fetch courses:", err);
+    }
+  };
+
+  fetchCourses();
+}, []);
+
+
   useEffect(() => {
 const fetchLevels = async () => {
   try {
     const res = await levelAPI.getAll();
     console.log("Levels from API:", res.data); // ["one", "two"]
-       setLevels(res.data); // ✅ Keep the full objects
+       setLevels(res.data); //  Keep the full objects
 
 
 
@@ -132,6 +145,11 @@ const handleLevelSubmit = async (e) => {
 };
 
 
+//   if (![1, 2].includes(user.role_id)) {
+//     console.error("Unauthorized. Only admin or instructor can create courses.");
+//     alert("Only admin or instructor can create courses.");
+//     return;
+//   }
 
 
 const handleCourseSubmit = async (e) => {
@@ -141,29 +159,26 @@ const handleCourseSubmit = async (e) => {
     console.error("Level or user is not selected.");
     return;
   }
-console.log("User info:", user);
 
-//   if (![1, 2].includes(user.role_id)) {
-//     console.error("Unauthorized. Only admin or instructor can create courses.");
-//     alert("Only admin or instructor can create courses.");
-//     return;
-//   }
+  //  If user already selected an existing course, skip creation
+  if (selectedCourse) {
+    console.log("Using existing course:", selectedCourse);
+    setCurrentStep(3);
+    return;
+  }
 
   try {
     const courseData = {
       title: courseForm.title,
       description: courseForm.description,
       level_id: selectedLevel.id,
-      duration: courseForm.duration,
-    //  user_id: courseForm.user_id, //  Send the authenticated user's ID
     };
 
     const res = await courseAPI.create(courseData);
     const newCourse = res.data;
-    console.log("User info:", user);
 
     setCourses([...courses, newCourse]);
-    setCourseForm({ title: "", description: "", level_id: "", duration: 1 });
+    setCourseForm({ title: "", description: "", level_id: "" });
     setSelectedCourse(newCourse);
     setCurrentStep(3);
   } catch (err) {
@@ -171,8 +186,6 @@ console.log("User info:", user);
     alert("Something went wrong. Please check your role or try again.");
   }
 };
-
-
 
 
 
@@ -202,10 +215,12 @@ console.log("User info:", user);
   }
 };
 
- const handleVideoSubmit = async (e) => {
+const handleVideoSubmit = async (e) => {
   e.preventDefault();
 
   try {
+    let totalLessonDuration = 0;
+
     for (const form of videoForms) {
       const hasFile = !!form.video_file;
       const formData = new FormData();
@@ -219,19 +234,52 @@ console.log("User info:", user);
       if (hasFile) {
         formData.append("video_file", form.video_file);
       } else if (form.video_url) {
-        formData.append("video_url", form.video_url); // In case backend accepts it
+        formData.append("video_url", form.video_url);
       }
 
       const res = await videoAPI.create(formData);
       console.log("Uploaded video:", res.data);
+
+      totalLessonDuration += form.duration_minutes || 0;
     }
+
+    //  Update lesson duration
+    await lessonAPI.update(selectedLesson.id, {
+      duration_minutes: totalLessonDuration,
+    });
+
+    console.log("Lesson updated with duration:", totalLessonDuration);
+
+    //  Fetch all lessons to update course duration
+    const allLessonsRes = await courseAPI.getLessonsByCourse(selectedCourse.id);
+    const lessonsArray = Array.isArray(allLessonsRes.data)
+      ? allLessonsRes.data
+      : allLessonsRes.data?.lessons || [];
+
+    const totalCourseMinutes = lessonsArray.reduce(
+      (sum, lesson) => sum + (lesson.duration_minutes || 0),
+      0
+    );
+
+
+
+const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
+    console.log("Course updated with duration:", courseDurationHours);
+
+    await courseAPI.update(selectedCourse.id, {
+        duration: courseDurationHours,
+    });
+
+
 
     setShowCoursePreview(true);
   } catch (err) {
-    console.error("Error uploading videos:", err.response?.data || err);
-    alert("Video upload failed. Please check if all fields are filled correctly.");
+    console.error("Error uploading videos or updating durations:", err.response?.data || err);
+    alert("Video upload failed or duration update failed. Please try again.");
   }
 };
+
+
 
 
     const simulateFileUpload = (formId, file) => {
@@ -288,8 +336,28 @@ console.log("User info:", user);
 };
 
     const handleFileUpload = (formId, file) => {
+  if (!file) return;
+
+  const video = document.createElement("video");
+  video.preload = "metadata";
+
+  video.onloadedmetadata = function () {
+    window.URL.revokeObjectURL(video.src);
+    const durationSeconds = video.duration;
+    const durationMinutes = Math.ceil(durationSeconds / 60);
+
+    // Update both file and calculated duration
     updateVideoForm(formId, "video_file", file);
-    };
+    updateVideoForm(formId, "duration_minutes", durationMinutes);
+  };
+
+  video.onerror = function () {
+    console.error("Failed to read video metadata.");
+  };
+
+  video.src = URL.createObjectURL(file);
+};
+
 
 
 
@@ -587,66 +655,120 @@ console.log("User info:", user);
                 </motion.div>
             )}
 
-            {currentStep === 2 && (
-                <motion.div
-                key="step2"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
-                >
-                <div className="text-center mb-6">
-                    <BookOpen className="h-12 w-12 text-green-600 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-gray-800">Create Course</h2>
-                    <p className="text-gray-600">
-                    Adding course to: <span className="font-medium text-green-600">{selectedLevel?.name}</span>
-                    </p>
-                </div>
+           {currentStep === 2 && (
+    <motion.div
+        key="step2"
+        initial={{ opacity: 0, x: 50 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -50 }}
+        className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
+    >
+        <div className="text-center mb-6">
+            <BookOpen className="h-12 w-12 text-green-600 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-800">Create Course</h2>
+            <p className="text-gray-600">
+                Adding course to: <span className="font-medium text-green-600">{selectedLevel?.name}</span>
+            </p>
+        </div>
 
-                <form onSubmit={handleCourseSubmit} className="max-w-md mx-auto space-y-4">
-                    <input
-                    type="text"
-                    placeholder="Course title"
-                    value={courseForm.title}
-                    onChange={(e) => setCourseForm((prev) => ({ ...prev, title: e.target.value }))}
-                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                    required
-                    />
-
-                    <textarea
-                    placeholder="Course description"
-                    value={courseForm.description}
-                    onChange={(e) => setCourseForm((prev) => ({ ...prev, description: e.target.value }))}
-                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent h-24 resize-none"
-                    required
-                    />
-
-                    <input
-                        type="number"
-                        placeholder="Duration (in hours)"
-                        value={courseForm.duration}
-                        onChange={(e) =>
-                            setCourseForm((prev) => ({
-                            ...prev,
-                            duration: Number.parseInt(e.target.value) || 1,
-                            }))
+        <form onSubmit={handleCourseSubmit} className="max-w-md mx-auto space-y-4">
+            <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Select Existing Course</label>
+                <select
+                   value={selectedCourse?.id?.toString() || ""}
+                    onChange={(e) => {
+                        const courseId = Number(e.target.value); // Convert to number
+                        if (courseId) {
+                            const selected = courses.find(course => course.id === courseId);
+                            if (selected) {
+                            setSelectedCourse(selected);
+                            setCourseForm({
+                                title: selected.title || "",
+                                description: selected.description || "",
+                                level_id: selected.level_id || selectedLevel?.id || ""
+                            });
+                            }
+                        } else {
+                            setSelectedCourse(null);
+                            setCourseForm({
+                            title: "",
+                            description: "",
+                            level_id: selectedLevel?.id || ""
+                            });
                         }
-                        className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        min="1"
-                        required
-                        />
+                        }}
+                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                >
+                    <option value="">-- Choose a course --</option>
+                    {courses
+                        .filter(course => selectedLevel ? course.level_id === selectedLevel.id : true)
+                        .map(course => (
+                            <option key={course.id} value={course.id}>
+                                {course.title} ({levels.find(l => l.id === course.level_id)?.name || 'No Level'})
+                            </option>
+                        ))}
+                </select>
+            </div>
 
-                   
+            {selectedCourse && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        setSelectedCourse(null);
+                        setCourseForm({
+                            title: "",
+                            description: "",
+                            level_id: selectedLevel?.id || ""
+                        });
+                    }}
+                    className="text-sm text-red-500 hover:underline mt-1"
+                >
+                    Clear selection
+                </button>
+            )}
 
-                    <div className="flex space-x-4 pt-4">
+            <input
+                type="text"
+                placeholder="Course title"
+                value={courseForm.title}
+                onChange={(e) => setCourseForm(prev => ({ ...prev, title: e.target.value }))}
+                disabled={!!selectedCourse}
+                className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
+                    selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+                }`}
+                required
+            />
+
+            <textarea
+                placeholder="Course description"
+                value={courseForm.description}
+                onChange={(e) => setCourseForm(prev => ({ ...prev, description: e.target.value }))}
+                disabled={!!selectedCourse}
+                className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent h-24 resize-none ${
+                    selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+                }`}
+                required
+            />
+
+            <div className="flex space-x-4 pt-4">
+                <button
+                    type="button"
+                    onClick={goToPrevStep}
+                    className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+                >
+                    <ChevronLeft className="h-4 w-4 inline mr-2" />
+                    Back
+                </button>
+                {selectedCourse ? (
                     <button
                         type="button"
-                        onClick={goToPrevStep}
-                        className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+                        onClick={goToNextStep}
+                        className="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
                     >
-                        <ChevronLeft className="h-4 w-4 inline mr-2" />
-                        Back
+                        Use Selected Course
+                        <ArrowRight className="h-4 w-4 inline ml-2" />
                     </button>
+                ) : (
                     <button
                         type="submit"
                         className="flex-1 bg-gradient-to-r from-green-600 to-emerald-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
@@ -654,10 +776,11 @@ console.log("User info:", user);
                         Create Course
                         <ArrowRight className="h-4 w-4 inline ml-2" />
                     </button>
-                    </div>
-                </form>
-                </motion.div>
-            )}
+                )}
+            </div>
+        </form>
+    </motion.div>
+)}
 
             {currentStep === 3 && (
                 <motion.div
@@ -693,22 +816,6 @@ console.log("User info:", user);
                     className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     />
 
-                    <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Duration (minutes)</label>
-                        <input
-                        type="number"
-                        value={lessonForm.duration_minutes}
-                        onChange={(e) =>
-                            setLessonForm((prev) => ({
-                            ...prev,
-                            duration_minutes: Number.parseInt(e.target.value) || 0,
-                            }))
-                        }
-                        className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                        min="0"
-                        />
-                    </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Lesson Order</label>
                         <input
@@ -720,7 +827,6 @@ console.log("User info:", user);
                         className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                         min="1"
                         />
-                    </div>
                     </div>
 
                     <div className="flex space-x-4 pt-4">
