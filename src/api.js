@@ -22,7 +22,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ✅ Response interceptor: handle 401 unauthorized (redirect to login)
+// Response interceptor: handle 401 unauthorized (redirect to login)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -119,6 +119,10 @@ export const videoAPI = {
   getLessonProgress: (lessonId) => api.get(`api/videos/lesson-progress/${lessonId}`),
   getCourseProgress: (courseId) => api.get(`api/videos/course-progress/${courseId}`),
   getLevelProgress: (levelId) => api.get(`api/videos/level-progress/${levelId}`),
+  getBatchCourseProgress: (courseIds) =>
+  api.post('api/videos/course-progress/batch', {
+    course_ids: courseIds,
+  }),
 };
 
 // COMMENT API
@@ -155,15 +159,8 @@ export const examAPI = {
   delete: (id) => api.delete(`api/exams/${id}`),
 
   // Submit exam answers
-  submit: (examId, answers) => {
-    return api.post(`api/exams/${examId}/submit`, {
-      answers: Object.entries(answers).map(([questionId, answer]) => ({
-        exam_question_id: parseInt(questionId),
-        answer: answer.text || answer.selectedOptionId,
-        image_path: answer.imageFile ? answer.imageFile.name : null,
-      })),
-    });
-  },
+submit: (examId, submissionData) => {
+    return api.post(`api/exams/${examId}/submit`, submissionData);},
 
   // Get exam results
   getResults: (examId) => api.get(`api/exams/${examId}/results`),
@@ -175,11 +172,9 @@ export const examAPI = {
     }),
 
   // Upload answer image (for image upload questions)
-  uploadAnswerImage: (examId, questionId, file) => {
-    const formData = new FormData();
-    formData.append("image", file);
+  uploadAnswerImage: (examId, questionId, formData) => {
     return api.post(
-      `api/exams/${examId}/questions/${questionId}/answer-image`,
+        `api/exams/${examId}/questions/${questionId}/answer-image`,
       formData,
       {
         headers: {
@@ -188,6 +183,8 @@ export const examAPI = {
       }
     );
   },
+  gradeStudent: (examId, studentId) =>
+    api.get(`api/exams/${examId}/students/${studentId}/grades`),
 };
 
 // EXAM QUESTION API
@@ -241,9 +238,15 @@ export const examQuestionAPI = {
 // EXAM SUBMISSION API
 export const examSubmissionAPI = {
   submit: (data) => api.post("api/exam-submissions", data),
-  gradeStudent: (studentId) =>
-    api.get(`api/exam-submissions/grade/${studentId}`),
+ gradeStudent: (studentId) => api.get(`api/students/${studentId}/grades`), // Update this to match your backend route
+  // New API calls for fetching submissions
+  getAll: () => api.get("api/exam-submissions"), // Get all submissions (for admin)
+  getByExam: (examId) => api.get(`api/exams/${examId}/submissions`), // Get submissions for a specific exam (for instructor)
+  getById: (submissionId) => api.get(`api/exam-submissions/${submissionId}`), // Get details of a single submission
+  updateGrade: (submissionId, data) =>
+    api.patch(`api/exam-submissions/${submissionId}/grade`, data), // To update a submission's grade
 };
+
 
 // CERTIFICATE API
 export const certificateAPI = {
@@ -258,11 +261,15 @@ export const certificateAPI = {
 
 // PAYMENT API
 export const paymentAPI = {
-  pay: (levelId, data) => api.post(`api/pay/level/${levelId}`, data),
+  pay: (levelId) => api.post(`/api/pay/level/${levelId}`),
   simulate: (levelId) => api.post(`api/simulate-payment/level/${levelId}`),
-  purchaseSuccess: (levelId) =>
-    api.post(`api/levels/${levelId}/purchase/success`),
-};
+  purchaseSuccess: (levelId) => api.post(`api/levels/${levelId}/purchase/success`),
+
+  // Optional extras (only if you use them)
+  simulateSuccess: (levelId) => api.post(`api/pay/level/${levelId}/success`),
+  simulateFailed: (levelId) => api.post(`api/pay/level/${levelId}/failed`),
+}
+
 
 // ANNOUNCEMENT API
 export const announcementAPI = {

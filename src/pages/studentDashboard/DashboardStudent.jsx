@@ -6,7 +6,6 @@ import CourseUnits from "../../components/common/CourseUnits"
 import CurrentChapters from "../../components/common/CurrentChapters"
 import WeeklyGoal from "../../components/common/WeeklyGoal"
 import UserStats from "../../components/common/UserStats"
-import BottomNavigation from "../../components/common/BottomNavigation"
 import NavbarStudent from "../../components/studentComponent/NavbarStudent"
 
 const DashboardStudent = () => {
@@ -162,7 +161,7 @@ const DashboardStudent = () => {
         </div>
       </div>
 
-      <BottomNavigation />
+  
     </div>
   )
 }

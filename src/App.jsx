@@ -21,6 +21,7 @@ import Login from "./pages/homepages/Login";
 import EntranceExam from "./pages/Exams/EntranceExam";
 import ForgotPassword from "./components/common/ForgetPassword";
 
+
 // Student Pages
 import DashboardStudent from "./pages/studentDashboard/DashboardStudent";
 import LevelsStudent from "./pages/studentDashboard/LevelsStudent";
@@ -60,7 +61,9 @@ import ProfileInstructor from "./pages/instructorDashboard/ProfileInstructor";
 import ExamsInstructor from "./pages/instructorDashboard/ExamsInstructor"
 import ExamBuilderInstructor from "./pages/instructorDashboard/ExamBuilderInstructor";
 import CourseChaptersList from "./components/studentComponent/CourseLessonList";
-
+import Payment from "./pages/Payment";
+import ExamGradesInstructor from "./pages/instructorDashboard/ExamGradesInstructor";
+import ExamSubmissionsAdmin from "./pages/adminDashboard/ExamSubmissionsAdmin";
 
 
 
@@ -103,6 +106,7 @@ const AppContent = () => {
           <Route path="/signup" element={<Signup />} />
           <Route path="/entrance-exam" element={<EntranceExam />} />
           <Route path="/forgot-pass" element={<ForgotPassword />} />
+          
 
           {/* Student */}
           <Route path="/student/dashboard" element={<ProtectedRoutes allowedRoles={["student"]}><DashboardStudent /></ProtectedRoutes>} />
@@ -116,6 +120,7 @@ const AppContent = () => {
           <Route path="/student/exam/:levelId" element={<ProtectedRoutes allowedRoles={["student"]}><LevelExam /></ProtectedRoutes>} />
           <Route path="/student/certificate/:levelId" element={<ProtectedRoutes allowedRoles={["student"]}><Certificate /></ProtectedRoutes>} />
          <Route path="/student/chapterlist" element={<ProtectedRoutes allowedRoles={["student"]}><CourseChaptersList /></ProtectedRoutes>} />
+         <Route path="/student/payment" element={<Payment />} /> 
 
           {/* Admin */}
           <Route path="/admin/dashboard" element={<ProtectedRoutes allowedRoles={["admin"]}><DashboardAdmin /></ProtectedRoutes>} />
@@ -126,7 +131,14 @@ const AppContent = () => {
           <Route path="/admin/course-admin" element={<ProtectedRoutes allowedRoles={["admin"]}><CoursesAdmin /></ProtectedRoutes>} />
           <Route path="/admin/exams-admin" element={<ProtectedRoutes allowedRoles={["admin"]}><ExamBuilderAdmin role="admin" /></ProtectedRoutes>} />
           <Route path="/admin/exams" element={<ProtectedRoutes allowedRoles={["admin"]}><ExamsAdmin /></ProtectedRoutes>} />
-
+          <Route
+            path="/admin/exam-submissions"
+            element={
+              <ProtectedRoutes allowedRoles={["admin"]}>
+                <ExamSubmissionsAdmin />
+              </ProtectedRoutes>
+            }
+          />
 
 
           {/* Instructor */}
@@ -143,7 +155,14 @@ const AppContent = () => {
           <Route path="/instructor/profile" element={<ProtectedRoutes allowedRoles={["instructor"]}><ProfileInstructor /></ProtectedRoutes>} />
           <Route path="/instructor/exams-instructor" element={<ProtectedRoutes allowedRoles={["instructor"]}><ExamBuilderAdmin role="instructor" /></ProtectedRoutes>} />
           <Route path="/instructor/exams" element={<ProtectedRoutes allowedRoles={["instructor"]}><ExamsInstructor /></ProtectedRoutes>} />
-
+          <Route
+            path="/instructor/exam-grades"
+            element={
+              <ProtectedRoutes allowedRoles={["instructor"]}>
+                <ExamGradesInstructor />
+              </ProtectedRoutes>
+            }
+          />
 
 
         </Routes>

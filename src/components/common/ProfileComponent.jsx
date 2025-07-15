@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react"
-  // eslint-disable-next-line no-unused-vars
-    import { motion } from "framer-motion"
+import { useState, useEffect , useContext} from "react";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import {
   User,
   Lock,
@@ -14,162 +14,13 @@ import {
   ChevronRight,
   BookOpen,
   Users,
-} from "lucide-react"
-import StreakTracker from "./StreakTracker"
-import { updateProfile, changePassword } from "../../api" // adjust path if needed
+} from "lucide-react";
+import StreakTracker from "./StreakTracker";
+import { updateProfile, changePassword } from "../../api";
+import { AuthContext } from "../../context/AuthContext";
 
 
-
-
-const ProfileComponent = ({ userType = "student", userData = null }) => {
-  const [currentView, setCurrentView] = useState("main")
-  const [showPassword, setShowPassword] = useState({
-    current: false,
-    new: false,
-    confirm: false,
-  })
-
-
-
-
-
-const defaultUserData = {
-  id: null, // ✅ added
-  name: "",
-  email: "",
-  address: "",
-  dob: "",
-  phone_nb: "",
-  role_id: "",
-}
-
-const defaultFormData = {
-  fullName: defaultUserData.name,
-  email: defaultUserData.email,
-  address: defaultUserData.address,
-  dob: defaultUserData.dob,
-  phone_nb: defaultUserData.phone_nb,
-  role_id: "",
-
-  currentPassword: "",
-  newPassword: "",
-  confirmPassword: "",
-}
-
-// Replace your useState initialization for formData:
-const [formData, setFormData] = useState(defaultFormData);
-
-
-
-  const user = userData || defaultUserData
-
-
-
-  // const splitName = (fullName) => {
-  //   if (!fullName) return { firstName: "", lastName: "" }
-  //   const parts = fullName.trim().split(" ")
-  //   return {
-  //     firstName: parts[0],
-  //     lastName: parts.slice(1).join(" ") || "",
-  //   }
-  // }
-
-useEffect(() => {
-  if (!userData) return;
-
-  setFormData((prev) => ({
-    ...prev,
-    fullName: userData.name || "",
-    email: userData.email || "",
-    address: userData.address || "",
-    dob: userData.dob || "",
-    phone_nb: userData.phone_nb || "",
-    role_id: userData.role_id || "",
-  }));
-}, [userData]); // changed dependency here
-
-
-
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
-  }
-
-  const togglePasswordVisibility = (field) => {
-    setShowPassword((prev) => ({
-      ...prev,
-      [field]: !prev[field],
-    }))
-  }
-
-const handleSavePersonalData = async () => {
-  if (!userData?.id) {
-    alert("User ID is missing. Cannot update profile.")
-    return
-  }
-
-  try {
-    console.log("Saving personal data:", formData)
-    await updateProfile(userData.id, {
-      name: formData.fullName,
-      email: formData.email,
-      address: formData.address,
-      dob: formData.dob,
-      phone_nb: formData.phone_nb,
-    })
-    alert("Profile updated successfully.")
-    setCurrentView("main")
-  } catch (error) {
-    console.error("Error updating profile:", error.response || error)
-    alert(`Failed to update profile. Status: ${error.response?.status}. ${error.response?.data?.message || "Please check your inputs or try again later."}`)
-  }
-}
-
-
-const handleChangePassword = async () => {
-  try {
-    console.log("Changing password:", {
-      currentPassword: formData.currentPassword,
-      newPassword: formData.newPassword,
-      confirmPassword: formData.confirmPassword,
-    })
-    await changePassword({
-      current_password: formData.currentPassword,
-      new_password: formData.newPassword,
-      confirm_password: formData.confirmPassword,
-    })
-    setCurrentView("main")
-    alert("Password changed successfully.")
-  } catch (error) {
-    console.error("Error changing password:", error)
-    alert("Failed to change password. Please check your inputs or try again later.")
-  }
-}
-
-
-  const handleLogout = () => {
-    console.log("Logging out")
-    // TODO: Replace with logout logic
-  }
-
-  const handleDeleteAccount = () => {
-    console.log("Deleting account")
-    // TODO: Replace with delete account logic
-  }
-
-  const weekDays = [
-    { day: "Su", date: 15, completed: false },
-    { day: "Mo", date: 16, completed: true },
-    { day: "Tu", date: 17, completed: true },
-    { day: "We", date: 18, completed: true },
-    { day: "Th", date: 19, completed: true },
-    { day: "Fr", date: 20, completed: true },
-    { day: "Sa", date: 21, completed: false },
-  ]
-
-  const ProfileMenuItem = ({ icon: Icon, title, badge, onClick }) => (
+ const ProfileMenuItem = ({ icon: Icon, title, badge, onClick }) => (
     <motion.button
       whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
@@ -189,38 +40,45 @@ const handleChangePassword = async () => {
         <ChevronRight className="h-5 w-5 text-purple-400" />
       </div>
     </motion.button>
-  )
+  );
 
-  const MainProfileView = () => (
+  const MainProfileView = ({
+  userType,
+  userData,
+  setCurrentView,
+  weekDays,
+  handleLogout,
+  handleDeleteAccount,
+}) => (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
         <div className="w-24 h-24 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
           <span className="text-2xl font-bold text-white">
-           {user.name ? user.name.split(" ").map((n) => n[0]).join("") : ""}
+            {userData?.name ? userData.name.split(" ").map((n) => n[0]).join("") : ""}
           </span>
         </div>
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">{user.name}</h1>
-        <p className="text-gray-600">{user.email}</p>
-        {user.address && <p className="text-gray-600">Address: {user.address}</p>}
-        {user.dob && <p className="text-gray-600">Birthday: {user.dob}</p>}
-        {user.phone_nb && <p className="text-gray-600">Phone Number: {user.phone_nb}</p>}
-          {userType === "student" && (
-            <>
-              {user.level && (
-                <p className="text-sm text-purple-600 font-medium mt-1">
-                  Level: {user.level_id?.name}
-                </p>
-              )}
-            </>
-          )}
-        {userType === "student" && <p className="text-sm text-purple-600 font-medium mt-1">Role: {user.role_id}</p>}
-        {userType === "instructor" && <p className="text-sm text-purple-600 font-medium mt-1">LSL Instructor</p>}
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">{userData?.name || "User"}</h1>
+        <p className="text-gray-600">{userData?.email}</p>
+        {userData?.address && <p className="text-gray-600">Address: {userData.address}</p>}
+        {userData?.dob && <p className="text-gray-600">Birthday: {userData.dob}</p>}
+        {userData?.phone_nb && <p className="text-gray-600">Phone: {userData.phone_nb}</p>}
+        {userType === "student" && userData?.level_id?.name && (
+          <p className="text-sm text-purple-600 font-medium mt-1">
+            Level: {userData.level_id.name}
+          </p>
+        )}
+        {userType === "student" && userData?.role_id && (
+          <p className="text-sm text-purple-600 font-medium mt-1">Role: {userData.role_id}</p>
+        )}
+        {userType === "instructor" && (
+          <p className="text-sm text-purple-600 font-medium mt-1">LSL Instructor</p>
+        )}
       </div>
 
       {userType === "student" && (
         <div className="mb-8">
           <StreakTracker
-            currentStreak={user.streak || 0}
+            currentStreak={userData?.streak || 0}
             weekDays={weekDays}
             onContinueLearning={() => console.log("Continue learning")}
           />
@@ -228,15 +86,19 @@ const handleChangePassword = async () => {
       )}
 
       {userType === "instructor" && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 gap-4 mb-8">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }} 
+          animate={{ opacity: 1, y: 0 }} 
+          className="grid grid-cols-2 gap-4 mb-8"
+        >
           <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl border border-white/50 p-6 text-center">
             <Users className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-gray-800">{user.totalStudents}</p>
+            <p className="text-2xl font-bold text-gray-800">{userData?.totalStudents || 0}</p>
             <p className="text-sm text-gray-600">Total Students</p>
           </div>
           <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl border border-white/50 p-6 text-center">
             <BookOpen className="h-8 w-8 text-pink-600 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-gray-800">{user.coursesCreated}</p>
+            <p className="text-2xl font-bold text-gray-800">{userData?.coursesCreated || 0}</p>
             <p className="text-sm text-gray-600">Courses Created</p>
           </div>
         </motion.div>
@@ -253,31 +115,62 @@ const handleChangePassword = async () => {
       <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Account</h3>
         <div className="space-y-3">
-          <ProfileMenuItem icon={User} title="Edit personal data" onClick={() => setCurrentView("editPersonal")} />
-          <ProfileMenuItem icon={Lock} title="Change password" onClick={() => setCurrentView("changePassword")} />
-          <ProfileMenuItem icon={Globe} title="Switch language" onClick={() => console.log("Switch language")} />
+          <ProfileMenuItem 
+            icon={User} 
+            title="Edit personal data" 
+            onClick={() => setCurrentView("editPersonal")} 
+          />
+          <ProfileMenuItem 
+            icon={Lock} 
+            title="Change password" 
+            onClick={() => setCurrentView("changePassword")} 
+          />
+          <ProfileMenuItem 
+            icon={Globe} 
+            title="Switch language" 
+            onClick={() => console.log("Switch language")} 
+          />
         </div>
       </div>
 
       <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Subscription</h3>
         <div className="space-y-3">
-          <ProfileMenuItem icon={CreditCard} title="Payment plans" badge="UPGRADE" onClick={() => console.log("Payment plans")} />
+          <ProfileMenuItem 
+            icon={CreditCard} 
+            title="Payment plans" 
+            badge="UPGRADE" 
+            onClick={() => console.log("Payment plans")} 
+          />
         </div>
       </div>
 
       <div className="mb-8">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">{userType === "student" ? "Learning progress" : "Teaching progress"}</h3>
+        <h3 className="text-lg font-bold text-gray-800 mb-4">
+          {userType === "student" ? "Learning progress" : "Teaching progress"}
+        </h3>
         <div className="space-y-3">
-          <ProfileMenuItem icon={Download} title="Download certificate" onClick={() => console.log("Download certificate")} />
-          <ProfileMenuItem icon={RotateCcw} title="Reset all progress" onClick={() => console.log("Reset progress")} />
+          <ProfileMenuItem 
+            icon={Download} 
+            title="Download certificate" 
+            onClick={() => console.log("Download certificate")} 
+          />
+          <ProfileMenuItem 
+            icon={RotateCcw} 
+            title="Reset all progress" 
+            onClick={() => console.log("Reset progress")} 
+          />
         </div>
       </div>
 
       <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Support</h3>
         <div className="space-y-3">
-          <ProfileMenuItem icon={HelpCircle} title="Help" onClick={() => console.log("Help")} />
+          <ProfileMenuItem 
+            icon={HelpCircle} 
+            title="Help" 
+            onClick={() => console.log("Help")} 
+          />
         </div>
       </div>
 
@@ -296,43 +189,60 @@ const handleChangePassword = async () => {
         </button>
       </div>
     </div>
-  )
+  );
 
-  const EditPersonalView = () => (
-    <div className="max-w-2xl mx-auto">
-      <div className="mb-8">
-        <button onClick={() => setCurrentView("main")} className="text-purple-600 hover:text-purple-800 mb-4 font-medium">
-          ← Back
-        </button>
-        <h1 className="text-3xl font-bold text-gray-800 text-center">Edit personal data</h1>
+const EditPersonalView = ({
+  formData,
+  handleInputChange,
+  togglePasswordVisibility,
+  showPassword,
+  handleSavePersonalData,
+  loading,
+  error,
+  success,
+  setCurrentView,
+}) => (
+  <div className="max-w-2xl mx-auto">
+    <div className="mb-8">
+      <button 
+        onClick={() => setCurrentView("main")} 
+        className="text-purple-600 hover:text-purple-800 mb-4 font-medium"
+      >
+        ← Back
+      </button>
+      <h1 className="text-3xl font-bold text-gray-800 text-center">Edit personal data</h1>
+    </div>
+
+    <div className="space-y-6">
+      <div>
+        <label className="block text-gray-700 font-medium mb-2">Full name</label>
+        <input
+          type="text"
+          name="name"
+          value={formData.name || ''}
+          onChange={handleInputChange}
+          className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
+        />
+      </div>
+      
+      <div>
+        <label className="block text-gray-700 font-medium mb-2">Email</label>
+        <input
+          type="email"
+          name="email"
+          value={formData.email || ''}
+          onChange={handleInputChange}
+          className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
+        />
       </div>
 
-      <div className="space-y-6">
-        <div>
-        <label className="block text-gray-700 font-medium mb-2">Full name</label>
-          <input
-            type="text"
-            value={formData.fullName}
-            onChange={(e) => handleInputChange("fullName", e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
-          />
-        </div>
-        <div>
-          <label className="block text-gray-700 font-medium mb-2">Email</label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleInputChange("email", e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
-          />
-        </div>
-
-        <div>
+      <div>
         <label className="block text-gray-700 font-medium mb-2">Date of Birth</label>
         <input
           type="date"
-          value={formData.dob}
-          onChange={(e) => handleInputChange("dob", e.target.value)}
+          name="dob"
+          value={formData.dob || ''}
+          onChange={handleInputChange}
           className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
         />
       </div>
@@ -341,8 +251,9 @@ const handleChangePassword = async () => {
         <label className="block text-gray-700 font-medium mb-2">Phone Number</label>
         <input
           type="text"
-          value={formData.phone_nb}
-          onChange={(e) => handleInputChange("phone_nb", e.target.value)}
+          name="phone_nb"
+          value={formData.phone_nb || ''}
+          onChange={handleInputChange}
           className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
         />
       </div>
@@ -351,49 +262,77 @@ const handleChangePassword = async () => {
         <label className="block text-gray-700 font-medium mb-2">Address</label>
         <input
           type="text"
-          value={formData.address}
-          onChange={(e) => handleInputChange("address", e.target.value)}
+          name="address"
+          value={formData.address || ''}
+          onChange={handleInputChange}
           className="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
         />
       </div>
 
-
-        <div>
-          <label className="block text-gray-700 font-medium mb-2">Current password</label>
-          <p className="text-sm text-gray-500 mb-2">Type in your password to update your email</p>
-          <div className="relative">
-            <input
-              type={showPassword.current ? "text" : "password"}
-              value={formData.currentPassword}
-              onChange={(e) => handleInputChange("currentPassword", e.target.value)}
-              className="w-full px-4 py-3 pr-12 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
-            />
-            <button
-              type="button"
-              onClick={() => togglePasswordVisibility("current")}
-              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-purple-600"
-            >
-              {showPassword.current ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-            </button>
-          </div>
+      <div>
+        <label className="block text-gray-700 font-medium mb-2">Current password</label>
+        <p className="text-sm text-gray-500 mb-2">Type in your password to update your email</p>
+        <div className="relative">
+          <input
+            type={showPassword.current ? "text" : "password"}
+            name="currentPassword"
+            value={formData.currentPassword || ''}
+            onChange={handleInputChange}
+            className="w-full px-4 py-3 pr-12 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
+          />
+          <button
+            type="button"
+            onClick={() => togglePasswordVisibility("current")}
+            className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-purple-600"
+          >
+            {showPassword.current ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          </button>
         </div>
-
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={handleSavePersonalData}
-          className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all"
-        >
-          Save changes
-        </motion.button>
       </div>
-    </div>
-  )
 
-  const ChangePasswordView = () => (
+      {error && (
+        <div className="text-red-500 text-sm p-3 bg-red-50 rounded-lg">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="text-green-500 text-sm p-3 bg-green-50 rounded-lg">
+          {success}
+        </div>
+      )}
+
+      <motion.button
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        onClick={handleSavePersonalData}
+        disabled={loading}
+        className={`w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all ${
+          loading ? "opacity-70 cursor-not-allowed" : ""
+        }`}
+      >
+        {loading ? "Processing..." : "Save changes"}
+      </motion.button>
+    </div>
+  </div>
+);  
+
+  const ChangePasswordView = ({
+  formData,
+  handleInputChange,
+  togglePasswordVisibility,
+  showPassword,
+  handleChangePassword,
+  loading,
+  error,
+  success,
+  setCurrentView,
+}) => (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <button onClick={() => setCurrentView("main")} className="text-purple-600 hover:text-purple-800 mb-4 font-medium">
+        <button 
+          onClick={() => setCurrentView("main")} 
+          className="text-purple-600 hover:text-purple-800 mb-4 font-medium"
+        >
           ← Back
         </button>
         <h1 className="text-3xl font-bold text-gray-800 text-center">Change your password</h1>
@@ -405,8 +344,9 @@ const handleChangePassword = async () => {
           <div className="relative">
             <input
               type={showPassword.current ? "text" : "password"}
+              name="currentPassword"
               value={formData.currentPassword}
-              onChange={(e) => handleInputChange("currentPassword", e.target.value)}
+              onChange={handleInputChange}
               className="w-full px-4 py-3 pr-12 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
             />
             <button
@@ -425,8 +365,9 @@ const handleChangePassword = async () => {
           <div className="relative">
             <input
               type={showPassword.new ? "text" : "password"}
+              name="newPassword"
               value={formData.newPassword}
-              onChange={(e) => handleInputChange("newPassword", e.target.value)}
+              onChange={handleInputChange}
               className="w-full px-4 py-3 pr-12 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
             />
             <button
@@ -444,8 +385,9 @@ const handleChangePassword = async () => {
           <div className="relative">
             <input
               type={showPassword.confirm ? "text" : "password"}
+              name="confirmPassword"
               value={formData.confirmPassword}
-              onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+              onChange={handleInputChange}
               className="w-full px-4 py-3 pr-12 border-2 border-gray-200 rounded-2xl focus:border-purple-500 focus:outline-none transition-colors"
             />
             <button
@@ -458,27 +400,244 @@ const handleChangePassword = async () => {
           </div>
         </div>
 
+        {error && (
+          <div className="text-red-500 text-sm p-3 bg-red-50 rounded-lg">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="text-green-500 text-sm p-3 bg-green-50 rounded-lg">
+            {success}
+          </div>
+        )}
+
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={handleChangePassword}
-          className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all"
+          disabled={loading}
+          className={`w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all ${
+            loading ? "opacity-70 cursor-not-allowed" : ""
+          }`}
         >
-          Change password
+          {loading ? "Processing..." : "Change password"}
         </motion.button>
       </div>
     </div>
-  )
+  );
+
+const ProfileComponent = ({ userType = "student", userData = null }) => {
+const { updateUser } = useContext(AuthContext);
+
+  const [currentView, setCurrentView] = useState("main");
+  const [showPassword, setShowPassword] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    address: "",
+    dob: "",
+    phone_nb: "",
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  // Initialize form data when userData changes
+  // Initialize only once when userData becomes available
+  useEffect(() => {
+    if (userData && !hasInitialized) {
+      setFormData(prev => ({
+        ...prev,
+        name: userData.name || "",
+        email: userData.email || "",
+        address: userData.address || "",
+        dob: userData.dob || "",
+        phone_nb: userData.phone_nb || "",
+      }));
+      setHasInitialized(true);
+    }
+  }, [userData, hasInitialized]);
+
+  
+
+  // Handle all input changes
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+    if (error) setError(null);
+  };
+
+// useEffect(() => {
+//   console.log('ProfileComponent re-rendered');
+// }, []); // This is fine if you only want it to run once
+
+   const togglePasswordVisibility = (field) => {
+    setShowPassword(prev => ({
+      ...prev,
+      [field]: !prev[field],
+    }));
+  };
+
+   const handleSavePersonalData = async () => {
+  if (!userData?.id) {
+    setError("User ID is missing. Cannot update profile.");
+    return;
+  }
+
+  setLoading(true);
+  setError(null);
+  
+  try {
+    const response = await updateProfile(userData.id, {
+      name: formData.name,
+      email: formData.email,
+      address: formData.address,
+      dob: formData.dob,
+      phone_nb: formData.phone_nb,
+    });
+    
+    console.log("Profile update response:", response);
+    
+    if (response.data && response.data.user) {
+      setSuccess("Profile updated successfully!");
+      
+      // Update the user context with the new data
+      if (updateUser) {
+        updateUser(response.data.user);
+      }
+
+      setTimeout(() => {
+        setSuccess(null);
+        setCurrentView("main");
+      }, 2000);
+    } else {
+      throw new Error("Invalid response format");
+    }
+  } catch (error) {
+    console.error("Error updating profile:", error);
+    setError(
+      error.response?.data?.message || 
+      error.message || 
+      "Failed to update profile. Please try again."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const handleChangePassword = async () => {
+    if (formData.newPassword !== formData.confirmPassword) {
+      setError("New passwords don't match");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    
+    try {
+      await changePassword({
+        current_password: formData.currentPassword,
+        new_password: formData.newPassword,
+        confirm_password: formData.confirmPassword,
+      });
+      setSuccess("Password changed successfully!");
+      setFormData(prev => ({
+        ...prev,
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      }));
+      setTimeout(() => {
+        setSuccess(null);
+        setCurrentView("main");
+      }, 2000);
+    } catch (error) {
+      console.error("Error changing password:", error);
+      setError(error.response?.data?.message || "Failed to change password. Please check your current password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    console.log("Logging out");
+    // TODO: Implement logout logic
+  };
+
+  const handleDeleteAccount = () => {
+    console.log("Deleting account");
+    // TODO: Implement delete account logic
+  };
+
+  const weekDays = [
+    { day: "Su", date: 15, completed: false },
+    { day: "Mo", date: 16, completed: true },
+    { day: "Tu", date: 17, completed: true },
+    { day: "We", date: 18, completed: true },
+    { day: "Th", date: 19, completed: true },
+    { day: "Fr", date: 20, completed: true },
+    { day: "Sa", date: 21, completed: false },
+  ];
+
+ 
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {currentView === "main" && <MainProfileView />}
-        {currentView === "editPersonal" && <EditPersonalView />}
-        {currentView === "changePassword" && <ChangePasswordView />}
+      {currentView === "main" && (
+  <MainProfileView
+    userType={userType}
+    userData={userData}
+    setCurrentView={setCurrentView}
+    weekDays={weekDays}
+    handleLogout={handleLogout}
+    handleDeleteAccount={handleDeleteAccount}
+  />
+)}
+
+{currentView === "editPersonal" && (
+  <EditPersonalView
+    formData={formData}
+    handleInputChange={handleInputChange}
+    togglePasswordVisibility={togglePasswordVisibility}
+    showPassword={showPassword}
+    handleSavePersonalData={handleSavePersonalData}
+    loading={loading}
+    error={error}
+    success={success}
+    setCurrentView={setCurrentView}
+  />
+)}
+
+{currentView === "changePassword" && (
+  <ChangePasswordView
+    formData={formData}
+    handleInputChange={handleInputChange}
+    togglePasswordVisibility={togglePasswordVisibility}
+    showPassword={showPassword}
+    handleChangePassword={handleChangePassword}
+    loading={loading}
+    error={error}
+    success={success}
+    setCurrentView={setCurrentView}
+  />
+)}
+
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ProfileComponent
+export default ProfileComponent;

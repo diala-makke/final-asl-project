@@ -16,7 +16,7 @@ import {
   Award,
   TrendingUp,
 } from "lucide-react"
-import { levelAPI, courseAPI, videoAPI  } from "../../api" // Import the levelAPI
+import { levelAPI, courseAPI, videoAPI } from "../../api"
 
 const LevelDetailStudent = () => {
   const { levelId } = useParams()
@@ -25,98 +25,79 @@ const LevelDetailStudent = () => {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [userProgress, setUserProgress] = useState({
-  completedCourses: [],
-  currentCourse: null,
-  totalXP: 0,
-})
-
-
-
-useEffect(() => {
-  const fetchLevelAndCourseData = async () => {
-    setLoading(true)
-    try {
-      // Fetch level info
-      const levelResponse = await levelAPI.getById(levelId)
-      if (levelResponse.data) {
-        setLevel({
-          id: levelResponse.data.id,
-          title: levelResponse.data.name,
-          description: levelResponse.data.description || "Explore this exciting level!",
-          emoji: levelResponse.data.emoji || "✨",
-          is_paid: levelResponse.data.is_paid,
-          price: levelResponse.data.price,
-        })
-      }
-
-      // Fetch courses related to level
-      const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
-      const fetchedCourses = coursesResponse.data || []
-
-const augmentedCourses = await Promise.all(
-  fetchedCourses.map(async (course) => {
-    try {
-     const progressRes = await videoAPI.getCourseProgress(course.id)
-const progress = progressRes.data
-
-    const isCompleted = progress?.is_complete
-const completedChapters = progress?.completed_lessons || 0
-const totalChapters = progress?.total_lessons || 0
-     return {
-  ...course,
-  duration: `${course.duration || 10} min`,
-  emoji: "📘",
-  isCompleted,
-  isUnlocked: true,
-  completedChapters,
-  chapters: totalChapters,
-}
-
-    } catch (err) {
-      console.warn(`⚠️ Could not fetch progress for course ${course.id}`, err)
-      return {
-        ...course,
-        duration: `${course.duration || 10} min`,
-        emoji: "📘",
-        isCompleted: false,
-        isUnlocked: true,
-        completedChapters: 0,
-        chapters: 0,
-      }
-    }
+    completedCourses: [],
+    currentCourse: null,
+    totalXP: 0,
   })
-)
 
+  useEffect(() => {
+    const fetchLevelAndCourseData = async () => {
+      setLoading(true)
+      try {
+        // Fetch level info
+        const levelResponse = await levelAPI.getById(levelId)
+        if (levelResponse.data) {
+          setLevel({
+            id: levelResponse.data.id,
+            title: levelResponse.data.name,
+            description: levelResponse.data.description || "Explore this exciting level!",
+            emoji: levelResponse.data.emoji || "✨",
+            is_paid: levelResponse.data.is_paid,
+            price: levelResponse.data.price,
+          })
+        }
 
-const firstUnlocked = augmentedCourses.find((course) => course.isUnlocked)
+        // Fetch courses related to level
+        const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
+        const fetchedCourses = coursesResponse.data || []
 
-const completedIds = augmentedCourses
-  .filter((c) => c.isCompleted)
-  .map((c) => c.id)
+        const courseIds = fetchedCourses.map((c) => c.id)
+        const progressResponse = await videoAPI.getBatchCourseProgress(courseIds)
+        const progressMap = progressResponse.data || {}
 
-setUserProgress((prev) => ({
-  ...prev,
-  completedCourses: completedIds,
-  currentCourse: firstUnlocked?.id || null,
-}))
+        const augmentedCourses = fetchedCourses.map((course) => {
+          const progress = progressMap[course.id] || {}
+          const hasContent = (progress.total_lessons || 0) > 0
+          const isCompleted = hasContent ? (progress.is_complete || false) : false
+          
+          return {
+            ...course,
+            duration: `${course.duration || 10} min`,
+            emoji: "📘",
+            isCompleted,
+            isUnlocked: true,
+            completedChapters: progress.completed_lessons || 0,
+            chapters: progress.total_lessons || 0,
+            hasContent,
+            xpReward: course.xp_reward || 0,
+            difficulty: course.difficulty || "Medium"
+          }
+        })
 
-setCourses(augmentedCourses)
+        const firstUnlocked = augmentedCourses.find((course) => course.isUnlocked)
+        
+        const completedIds = augmentedCourses
+          .filter((c) => c.isCompleted)
+          .map((c) => c.id)
 
+        setUserProgress((prev) => ({
+          ...prev,
+          completedCourses: completedIds,
+          currentCourse: firstUnlocked?.id || null,
+        }))
 
-      // After setCourses(augmentedCourses)
-
-
-    } catch (error) {
-      console.error("Failed to fetch level or course data:", error)
-      setLevel(null)
-      setCourses([])
-    } finally {
-      setLoading(false)
+        setCourses(augmentedCourses)
+      } catch (error) {
+        console.error("Failed to fetch level or course data:", error)
+        setLevel(null)
+        setCourses([])
+      } finally {
+        setLoading(false)
+      }
     }
-  }
 
-  fetchLevelAndCourseData()
-}, [levelId, userProgress.completedCourses, userProgress.currentCourse])
+    fetchLevelAndCourseData()
+  }, [levelId])
 
   const getDifficultyColor = (difficulty) => {
     switch (difficulty) {
@@ -143,14 +124,9 @@ setCourses(augmentedCourses)
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-8"></div>
             <div className="h-32 bg-gray-200 rounded-2xl mb-8"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(1)].map(
-                (
-                  _,
-                  i, // Adjusted for single course display
-                ) => (
-                  <div key={i} className="h-64 bg-gray-200 rounded-2xl"></div>
-                ),
-              )}
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-64 bg-gray-200 rounded-2xl"></div>
+              ))}
             </div>
           </div>
         </div>
@@ -175,11 +151,13 @@ setCourses(augmentedCourses)
     )
   }
 
-  const completedCoursesCount = courses.filter((course) => course.isCompleted).length
-  const levelProgress = getProgressPercentage(completedCoursesCount, courses.length)
+  // Only count courses with content for progress calculation
+  const coursesWithContent = courses.filter(course => course.hasContent)
+  const completedCoursesCount = coursesWithContent.filter((course) => course.isCompleted).length
+  const levelProgress = getProgressPercentage(completedCoursesCount, coursesWithContent.length)
 
   // Calculate total estimated hours and XP from the displayed courses
-  const totalEstimatedHours = courses.reduce((sum, course) => sum + (Number.parseInt(course.duration) || 0), 0)
+  const totalEstimatedHours = courses.reduce((sum, course) => sum + (Number.parseInt(course.duration) || 0, 0))
   const totalXPReward = courses.reduce((sum, course) => sum + (course.xpReward || 0), 0)
 
   return (
@@ -227,7 +205,7 @@ setCourses(augmentedCourses)
                     <Star className="h-4 w-4" />
                     <span>{totalXPReward} XP Total</span>
                   </div>
-                  {level.is_paid === 1 && ( // Conditionally display price
+                  {level.is_paid === 1 && (
                     <div className="flex items-center space-x-2">
                       <span className="text-sm font-medium px-2 py-1 rounded-full bg-white bg-opacity-30">
                         ${level.price}
@@ -248,7 +226,7 @@ setCourses(augmentedCourses)
                 ></div>
               </div>
               <div className="text-xs opacity-80 mt-2">
-                {completedCoursesCount} of {courses.length} course{courses.length !== 1 ? "s" : ""}
+                {completedCoursesCount} of {coursesWithContent.length} course{coursesWithContent.length !== 1 ? "s" : ""}
               </div>
             </div>
           </div>
@@ -293,12 +271,14 @@ setCourses(augmentedCourses)
                 <Lock className="h-6 w-6 text-gray-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-800">{courses.filter((c) => !c.isUnlocked).length}</p>
+                <p className="text-2xl font-bold text-gray-800">
+                  {courses.filter((c) => !c.isUnlocked).length}
+                </p>
                 <p className="text-sm text-gray-600">Locked</p>
               </div>
             </div>
           </div>
-{/* 
+
           <div className="bg-white rounded-xl p-6 shadow-lg border border-orange-100">
             <div className="flex items-center space-x-3">
               <div className="p-3 bg-orange-100 rounded-full">
@@ -311,7 +291,7 @@ setCourses(augmentedCourses)
                 <p className="text-sm text-gray-600">XP Earned</p>
               </div>
             </div>
-          </div> */}
+          </div>
         </motion.div>
 
         {/* Courses Grid */}
@@ -358,7 +338,7 @@ setCourses(augmentedCourses)
                   )}
 
                   {/* Completed Badge */}
-                  {course.isCompleted && (
+                  {course.isCompleted && course.hasContent && (
                     <div className="absolute -top-3 -right-3 bg-green-500 text-white p-2 rounded-full shadow-lg">
                       <CheckCircle className="h-4 w-4" />
                     </div>
@@ -371,7 +351,7 @@ setCourses(augmentedCourses)
                     <p className="text-gray-600 text-sm leading-relaxed">{course.description}</p>
                   </div>
 
-                  {/* Progress Bar */}
+                  {/* Progress Bar - Always show */}
                   <div className="mb-4">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-sm font-medium text-gray-700">Progress</span>
@@ -427,31 +407,17 @@ setCourses(augmentedCourses)
                     </div>
                   </div>
 
-                  {/* Skills Preview */}
-                  {/* <div className="mb-6">
-                    <h4 className="text-sm font-semibold text-gray-700 mb-2">Skills you'll learn:</h4>
-                    <div className="flex flex-wrap gap-1">
-                      {(course.skills || []).slice(0, 2).map((skill, skillIndex) => (
-                        <span key={skillIndex} className="text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full">
-                          {skill}
-                        </span>
-                      ))}
-                     {(course.skills || []).length > 2 && (
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                          +{course.skills.length - 2} more
-                        </span>
-                      )}
-                    </div>
-                  </div> */}
-
                   {/* Action Button */}
                   {course.isUnlocked ? (
                     <Link
-                      to={`/student/levels/${levelId}/courses/${course.id}`}
-                      className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-700 hover:to-pink-600 transition-all duration-300 flex items-center justify-center space-x-2 group"
+                      to={course.hasContent ? `/student/levels/${levelId}/courses/${course.id}` : '#'}
+                      className={`w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-700 hover:to-pink-600 transition-all duration-300 flex items-center justify-center space-x-2 ${
+                        !course.hasContent ? 'opacity-75' : ''
+                      }`}
                     >
                       <span>
-                        {course.isCompleted ? "Review Course" : progressPercentage > 0 ? "Continue" : "Start Course"}
+                        {course.isCompleted ? "Review Course" : 
+                         progressPercentage > 0 ? "Continue" : "Start Course"}
                       </span>
                       <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Link>

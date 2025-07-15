@@ -167,6 +167,15 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
           }
         });
       }
+
+      if (
+        question.answer_type === "image_upload" &&
+        !question.correct_answer.trim()
+      ) {
+        newErrors[`question_${question.id}_correct_text`] = `Question ${
+          index + 1
+        } must have a correct answer description`;
+      }
     });
 
     setErrors(newErrors);
@@ -1285,18 +1294,55 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                 )}
 
                                 {question.answer_type === "image_upload" && (
-                                  <div className="bg-blue-50 p-4 rounded-lg">
-                                    <div className="flex items-center space-x-2 mb-2">
-                                      <Camera className="h-5 w-5 text-blue-600" />
-                                      <span className="font-medium text-blue-800">
-                                        Image Upload Question
-                                      </span>
+                                  <div className="space-y-4">
+                                    <div className="bg-blue-50 p-4 rounded-lg">
+                                      <div className="flex items-center space-x-2 mb-2">
+                                        <Camera className="h-5 w-5 text-blue-600" />
+                                        <span className="font-medium text-blue-800">
+                                          Image Upload Question
+                                        </span>
+                                      </div>
+                                      <p className="text-sm text-blue-700">
+                                        Students will be able to upload an image
+                                        as their answer.
+                                      </p>
                                     </div>
-                                    <p className="text-sm text-blue-700">
-                                      Students will be able to upload an image
-                                      as their answer. This will require manual
-                                      grading.
-                                    </p>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Expected Correct Answer (Text
+                                        Description) *
+                                      </label>
+                                      <textarea
+                                        value={question.correct_answer}
+                                        onChange={(e) =>
+                                          updateQuestion(
+                                            question.id,
+                                            "correct_answer",
+                                            e.target.value
+                                          )
+                                        }
+                                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-16 resize-none ${
+                                          errors[
+                                            `question_${question.id}_correct_text`
+                                          ]
+                                            ? "border-red-500"
+                                            : "border-gray-200"
+                                        }`}
+                                        placeholder="Describe what the correct image should contain..."
+                                      />
+                                      {errors[
+                                        `question_${question.id}_correct_text`
+                                      ] && (
+                                        <p className="text-red-500 text-sm mt-1">
+                                          {
+                                            errors[
+                                              `question_${question.id}_correct_text`
+                                            ]
+                                          }
+                                        </p>
+                                      )}
+                                    </div>
                                   </div>
                                 )}
                               </motion.div>
@@ -1450,12 +1496,10 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                             </span>
                           </div>
                         </div>
-
                         {/* Question text */}
                         <p className="text-gray-700 mb-3 whitespace-pre-wrap">
                           {question.question_text}
                         </p>
-
                         {/* Question media */}
                         {question.question_media_url && (
                           <div className="mb-3">
@@ -1475,7 +1519,6 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                             ) : null}
                           </div>
                         )}
-
                         {/* Answer section */}
                         {question.answer_type === "multiple_choice" && (
                           <div className="space-y-2">
@@ -1511,7 +1554,6 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                             ))}
                           </div>
                         )}
-
                         {question.answer_type === "text" &&
                           question.correct_answer && (
                             <div className="bg-gray-50 p-3 rounded">
@@ -1523,14 +1565,22 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                               </p>
                             </div>
                           )}
-
                         {question.answer_type === "image_upload" && (
-                          <div className="bg-blue-50 p-3 rounded">
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-gray-600">
+                              Correct Answer Description:
+                            </p>
+                            <div className="bg-gray-50 p-3 rounded">
+                              <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                                {question.correct_answer ||
+                                  "No description provided"}
+                              </p>
+                            </div>
                             <p className="text-sm text-blue-700">
                               Students will upload an image as their answer
                             </p>
                           </div>
-                        )}
+                        )}{" "}
                       </div>
                     ))}
                   </div>
