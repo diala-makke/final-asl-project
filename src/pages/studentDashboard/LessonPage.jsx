@@ -21,8 +21,8 @@ const { lessonId, videoId , courseId } = useParams();
     const [activeTab, setActiveTab] = useState("playlist")
     const [course, setCourse] = useState(null)
     const [chapter, setChapter] = useState(null)
-const [pageLoading, setPageLoading] = useState(true)
-const [videoLoading, setVideoLoading] = useState(false)
+    const [pageLoading, setPageLoading] = useState(true)
+    const [videoLoading, setVideoLoading] = useState(false)
 
 const [loading, setLoading] = useState(false)
     const location = useLocation();

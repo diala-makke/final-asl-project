@@ -4,14 +4,42 @@ import { useEffect, useState, useContext } from "react"
 import { useSearchParams, useNavigate } from "react-router-dom"
 import { AuthContext } from "../context/AuthContext"
 import PaymentPage from "../components/common/PaymentPage"
+import { levelAPI } from "../api"
+
 
 const Payment = () => {
-  const { user, loading } = useContext(AuthContext)
+const { user, loading } = useContext(AuthContext)
   const [showPaymentModal, setShowPaymentModal] = useState(true)
-const [searchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const [levelDetails, setLevelDetails] = useState(null)
+  const [isLoadingLevel, setIsLoadingLevel] = useState(true)
+  const [error, setError] = useState(null)
 
  const levelId = parseInt(searchParams.get("level")) || null
+
+  useEffect(() => {
+    const fetchLevelDetails = async () => {
+      if (!levelId) return
+      
+      try {
+        setIsLoadingLevel(true)
+        const response = await levelAPI.getById(levelId)
+        setLevelDetails(response.data)
+        setError(null)
+      } catch (err) {
+        console.error("Failed to fetch level details:", err)
+        setError("Failed to load level information")
+        navigate("/student/dashboard")
+      } finally {
+        setIsLoadingLevel(false)
+      }
+    }
+
+    if (user && levelId) {
+      fetchLevelDetails()
+    }
+  }, [user, levelId, navigate])
 
   useEffect(() => {
     // Redirect if not logged in or level ID is missing
@@ -40,17 +68,33 @@ const [searchParams] = useSearchParams()
     navigate("/student/levels")
   }
 
-  if (loading || !user || !levelId) return null
+  if (loading || !user || !levelId || isLoadingLevel || !levelDetails) {
+  return (
+    <div className="min-h-screen flex items-center justify-center text-gray-500">
+      Loading payment details...
+    </div>
+  )
+}
+
+if (!levelDetails?.price) {
+  return (
+    <div className="text-center text-red-500">
+      Invalid level data. Please contact support.
+    </div>
+  )
+}
+
+
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
       {showPaymentModal ? (
         <PaymentPage
           levelId={levelId}
-          amount={119.88} // Optional: you can fetch level info by ID later
+        amount={parseFloat(levelDetails?.price ?? 0)} 
           productName={`Level ${levelId} - LSL Connect Premium`}
           isYearly={false}
-          userEmail={user.email}
+           userEmail={user?.email} 
           onClose={handleClosePayment}
           onPaymentSuccess={handlePaymentSuccess}
         />

@@ -64,6 +64,9 @@ import CourseChaptersList from "./components/studentComponent/CourseLessonList";
 import Payment from "./pages/Payment";
 import ExamGradesInstructor from "./pages/instructorDashboard/ExamGradesInstructor";
 import ExamSubmissionsAdmin from "./pages/adminDashboard/ExamSubmissionsAdmin";
+import PaymentSuccess from "./components/common/PaymentSuccess";
+import PaymentFailed from "./components/common/PaymenFailed";
+
 
 
 
@@ -106,6 +109,9 @@ const AppContent = () => {
           <Route path="/signup" element={<Signup />} />
           <Route path="/entrance-exam" element={<EntranceExam />} />
           <Route path="/forgot-pass" element={<ForgotPassword />} />
+          <Route path="/student/payment-success" element={<PaymentSuccess />} />
+          <Route path="/student/payment-failed" element={<PaymentFailed />} />
+
           
 
           {/* Student */}

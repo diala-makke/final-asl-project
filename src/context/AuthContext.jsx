@@ -8,8 +8,20 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem(ACCESS_TOKEN) || sessionStorage.getItem(ACCESS_TOKEN);
-    const storedUser = localStorage.getItem(USER_DATA) || sessionStorage.getItem(USER_DATA);
+    // Check preferred storage type first, then fall back to the other
+    const storageType = localStorage.getItem(STORAGE_TYPE);
+    const primaryStorage = storageType === "local" ? localStorage : sessionStorage;
+    const secondaryStorage = storageType === "local" ? sessionStorage : localStorage;
+
+    // Try primary storage first
+    let token = primaryStorage.getItem(ACCESS_TOKEN);
+    let storedUser = primaryStorage.getItem(USER_DATA);
+
+    // If not found in primary, try secondary
+    if (!token || !storedUser) {
+      token = secondaryStorage.getItem(ACCESS_TOKEN);
+      storedUser = secondaryStorage.getItem(USER_DATA);
+    }
 
     if (token && storedUser) {
       setUser(JSON.parse(storedUser));
@@ -20,18 +32,18 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
- const updateUser = (updatedUserData) => {
-  try {
-    console.log("Updating user with:", updatedUserData); // Debug log
-    const type = localStorage.getItem(STORAGE_TYPE);
-    const storage = type === "local" ? localStorage : sessionStorage;
-    storage.setItem(USER_DATA, JSON.stringify(updatedUserData));
-    setUser(updatedUserData);
-    console.log("User updated in storage and state"); // Debug log
-  } catch (err) {
-    console.error("Error updating user data:", err);
-  }
-};
+  const updateUser = (updatedUserData) => {
+    try {
+      console.log("Updating user with:", updatedUserData);
+      // Update in both storage types
+      localStorage.setItem(USER_DATA, JSON.stringify(updatedUserData));
+      sessionStorage.setItem(USER_DATA, JSON.stringify(updatedUserData));
+      setUser(updatedUserData);
+      console.log("User updated in storage and state");
+    } catch (err) {
+      console.error("Error updating user data:", err);
+    }
+  };
 
   const login = (token, userData, rememberMe) => {
     try {
@@ -39,10 +51,15 @@ export const AuthProvider = ({ children }) => {
         throw new Error("Invalid token format");
       }
 
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem(ACCESS_TOKEN, token);
-      storage.setItem(USER_DATA, JSON.stringify(userData));
+      // Store in both storage types
+      localStorage.setItem(ACCESS_TOKEN, token);
+      localStorage.setItem(USER_DATA, JSON.stringify(userData));
+      sessionStorage.setItem(ACCESS_TOKEN, token);
+      sessionStorage.setItem(USER_DATA, JSON.stringify(userData));
+      
+      // Set the preferred storage type
       localStorage.setItem(STORAGE_TYPE, rememberMe ? "local" : "session");
+
       setUser(userData);
     } catch (err) {
       console.error("Login error:", err);
@@ -52,6 +69,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    console.log("🚪 Logging out...");
+
     [localStorage, sessionStorage].forEach(storage => {
       storage.removeItem(ACCESS_TOKEN);
       storage.removeItem(USER_DATA);

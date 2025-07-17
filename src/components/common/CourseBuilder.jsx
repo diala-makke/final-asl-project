@@ -200,8 +200,15 @@ const handleCourseSubmit = async (e) => {
     delete lessonData.video_id;
     const res = await lessonAPI.create(lessonData);
     const newLesson = res.data;
-    setLessons([...lessons, newLesson]);
+
+    const updatedLessonsRes = await courseAPI.getLessonsByCourse(selectedCourse.id);
+        const updatedLessons = Array.isArray(updatedLessonsRes.data)
+        ? updatedLessonsRes.data
+        : updatedLessonsRes.data?.lessons || [];
+
+    setLessons(updatedLessons);
     setSelectedLesson(newLesson);
+
     setLessonForm({
       title: "",
       course_id: "",

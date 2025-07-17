@@ -152,10 +152,9 @@ const NavbarStudent = () => {
     { name: "Practice", path: "/student/practice", icon: BookOpen },
     { name: "Announcements", path: "/student/announcements", icon: Bell },
     { name: "Dictionary", path: "/student/dictionary", icon: Search },
-     { icon: MessageCircle, name: "Chat", path: "/student/chat" },
-
-     { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
-      { name: "Certificate", path: "/student/certificate/:levelId", icon: Search },
+    { icon: MessageCircle, name: "Chat", path: "/student/chat" },
+    { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
+    { name: "Certificate", path: "/student/certificate/:levelId", icon: Search },
 
   ]
 

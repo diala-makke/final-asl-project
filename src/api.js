@@ -80,7 +80,7 @@ export const userAPI = {
 // LEVEL APIS
 export const levelAPI = {
   getAll: () => api.get("api/levels"),
-  
+  getLevelProgress: (levelId)=> api.get(`/api/levels/${levelId}/progress`),
   getById: (id) => api.get(`api/levels/${id}`),
   getCoursesByLevel: (levelId) => api.get(`api/levels/${levelId}/courses`),
 };
@@ -194,6 +194,9 @@ submit: (examId, submissionData) => {
   },
   gradeStudent: (examId, studentId) =>
     api.get(`api/exams/${examId}/students/${studentId}/grades`),
+
+getExamByLevel: (levelId) => api.get(`api/levels/${levelId}/exam`),
+
 };
 
 // EXAM QUESTION API
@@ -286,13 +289,28 @@ export const ratingAPI = {
 
 // PAYMENT API
 export const paymentAPI = {
-  pay: (levelId) => api.post(`/api/pay/level/${levelId}`),
-  simulate: (levelId) => api.post(`api/simulate-payment/level/${levelId}`),
-  purchaseSuccess: (levelId) => api.post(`api/levels/${levelId}/purchase/success`),
+  // Real payment
+  pay: (levelId) => api.post(`api/pay/level/${levelId}`),
 
-  // Optional extras (only if you use them)
-  simulateSuccess: (levelId) => api.post(`api/pay/level/${levelId}/success`),
+  // Simulated payment success check (returns 1)
+  simulateSuccess: (levelId) => api.get(`api/pay/level/${levelId}/success`),
+
+  // Marks session as paid (simulated success)
+simulateSuccessAction: (levelId, sessionId) =>
+  api.post(
+    `api/pay/level/${levelId}/success/action`,
+    {},
+    {
+      params: { 'cko-session-id': sessionId },
+    }
+  ),
+
+
+  // Optional: if simulating failure
   simulateFailed: (levelId) => api.post(`api/pay/level/${levelId}/failed`),
+
+  // Confirm purchase completed
+  purchaseSuccess: (levelId) => api.post(`api/levels/${levelId}/purchase/success`)
 }
 
 
