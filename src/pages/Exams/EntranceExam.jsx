@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import {
   Clock,
   CheckCircle,
@@ -13,6 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { examAPI } from "../../api";
 import { AuthContext } from "../../context/AuthContext";
+
 
 const EntranceExam = () => {
   const navigate = useNavigate();

@@ -12,10 +12,13 @@ import {
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { examAPI } from "../../api";
+import { examAPI,certificateAPI } from "../../api";
 import { AuthContext } from "../../context/AuthContext";
+import axios from "axios";
 
-const ExamPlayer = ({ examId }) => {
+
+
+const ExamPlayer = ({ examId, showCertificate }) => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
@@ -30,7 +33,10 @@ const ExamPlayer = ({ examId }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const examId = 4;
+  const [examInfo, setExamInfo] = useState(null);
+  const [levelId, setLevelId] = useState(null);
+
+
 
   const handleImageUpload = (questionId, event) => {
     const file = event.target.files[0];
@@ -48,40 +54,45 @@ const ExamPlayer = ({ examId }) => {
   };
 
   useEffect(() => {
-    const fetchExamQuestions = async () => {
-      try {
-        setIsLoading(true);
-        const response = await examAPI.getById(examId);
-        console.log(response);
+  const fetchExamQuestions = async () => {
+    try {
+      setIsLoading(true);
+      const response = await examAPI.getById(examId);
+      console.log(response);
 
-        const formattedQuestions = response.data.questions.map((question) => ({
-          id: question.id,
-          question: question.question_text,
-          type: question.question_type,
-          media: question.question_media_url || "/placeholder.svg",
-          options:
-            question.answer_type === "multiple_choice"
-              ? question.options.map((opt, idx) => ({
-                  id: opt.id,
-                  text: opt.text,
-                  image: opt.image_url,
-                }))
-              : [],
-          correctAnswer: question.correct_answer,
-          answer_type: question.answer_type,
-          points: question.points,
-        }));
-        setExamQuestions(formattedQuestions);
-      } catch (err) {
-        setError("Failed to load exam questions. Please try again later.");
-        console.error("Error fetching exam questions:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      // Save exam general info
+      setExamInfo(response.data.exam);
 
-    fetchExamQuestions();
-  }, []);
+      // Format questions
+      const formattedQuestions = response.data.questions.map((question) => ({
+        id: question.id,
+        question: question.question_text,
+        type: question.question_type,
+        media: question.question_media_url || "/placeholder.svg",
+        options:
+          question.answer_type === "multiple_choice"
+            ? question.options.map((opt) => ({
+                id: opt.id,
+                text: opt.text,
+                image: opt.image_url,
+              }))
+            : [],
+        correctAnswer: question.correct_answer,
+        answer_type: question.answer_type,
+        points: question.points,
+      }));
+      setExamQuestions(formattedQuestions);
+    } catch (err) {
+      setError("Failed to load exam questions. Please try again later.");
+      console.error("Error fetching exam questions:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  fetchExamQuestions();
+}, []);
+
 
   useEffect(() => {
     let interval = null;
@@ -207,83 +218,108 @@ const ExamPlayer = ({ examId }) => {
     }
   };
 
-  const handleSubmitExam = async () => {
-    setIsUploading(true);
-    try {
-      const imageUploads = await Promise.all(
-        examQuestions.map(async (question) => {
-          if (
-            question.answer_type !== "image_upload" ||
-            !answers[question.id]?.file
-          ) {
-            return null;
-          }
+  // Inside ExamPlayer.jsx
 
-          const formData = new FormData();
-          formData.append("image", answers[question.id].file);
-
-          const response = await examAPI.uploadAnswerImage(
-            examId,
-            question.id,
-            formData
-          );
-
-          return {
-            questionId: question.id,
-            photoPath: response.data.path,
-          };
-        })
-      );
-
-      const submissions = examQuestions.map((question) => {
-        if (question.answer_type === "image_upload") {
-          const upload = imageUploads.find(
-            (u) => u?.questionId === question.id
-          );
-          return {
-            exam_question_id: question.id,
-            answer: "", 
-            photo: upload?.photoPath || null,
-          };
+const handleSubmitExam = async () => {
+  setIsUploading(true);
+  try {
+    const imageUploads = await Promise.all(
+      examQuestions.map(async (question) => {
+        if (
+          question.answer_type !== "image_upload" ||
+          !answers[question.id]?.file
+        ) {
+          return null;
         }
 
-        if (question.answer_type === "multiple_choice") {
-          const option = question.options.find(
-            (opt) => opt.id === answers[question.id]
-          );
-          return {
-            exam_question_id: question.id,
-            answer: option ? option.id.toString() : answers[question.id] || "",
-            photo: null,
-          };
-        }
-        
+        const formData = new FormData();
+        formData.append("image", answers[question.id].file);
+
+        const response = await examAPI.uploadAnswerImage(
+          examId,
+          question.id,
+          formData
+        );
+
+        return {
+          questionId: question.id,
+          photoPath: response.data.path,
+        };
+      })
+    );
+
+    const submissions = examQuestions.map((question) => {
+      if (question.answer_type === "image_upload") {
+        const upload = imageUploads.find(
+          (u) => u?.questionId === question.id
+        );
         return {
           exam_question_id: question.id,
-          answer: answers[question.id] || "",
+          answer: "",
+          photo: upload?.photoPath || null,
+        };
+      }
+
+      if (question.answer_type === "multiple_choice") {
+        const option = question.options.find(
+          (opt) => opt.id === answers[question.id]
+        );
+        return {
+          exam_question_id: question.id,
+          answer: option ? option.id.toString() : answers[question.id] || "",
           photo: null,
         };
-      });
+      }
 
-      console.log(submissions)
-      console.log(examQuestions)
+      return {
+        exam_question_id: question.id,
+        answer: answers[question.id] || "",
+        photo: null,
+      };
+    });
 
-      const res = await examAPI.submit(examId, {
-        submissions: submissions,
-      });
-      console.log(res);
+    // Submit exam answers
+    const res = await examAPI.submit(examId, {
+      submissions: submissions,
+    });
+    console.log(res);
 
-      const gradingResponse = await examAPI.gradeStudent(examId, user.id);
-      setScore(gradingResponse.data.score);
-      setUserLevel(gradingResponse.data.level);
+    // Grade student
+   const gradingResponse = await examAPI.gradeStudent(examId, user.id);
+    setScore(gradingResponse.data.score);
+    setUserLevel(gradingResponse.data.level);      
+   const levelIdFromGrade = gradingResponse.data.level_id;
+            setLevelId(levelIdFromGrade);
 
-      setCurrentScreen("results");
-    } catch (err) {
-      console.error("Error submitting exam:", err);
-    } finally {
-      setIsUploading(false);
-    }
-  };
+            if (!levelIdFromGrade) {
+            console.warn("Missing level ID for certificate generation.");
+            return;
+            }
+
+            try {
+            const certRes = await certificateAPI.generate(user.id, levelIdFromGrade);
+            const certUrl = certRes.data.certificate_url;
+
+            const link = document.createElement("a");
+            link.href = certUrl;
+            link.download = "certificate.pdf";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            } catch (err) {
+            console.error("Certificate generation failed:", err);
+            }
+
+ 
+
+
+    setCurrentScreen("results");
+  } catch (err) {
+    console.error("Error submitting exam:", err);
+  } finally {
+    setIsUploading(false);
+  }
+};
 
   const startExam = () => {
     setExamStarted(true);
@@ -341,7 +377,7 @@ const ExamPlayer = ({ examId }) => {
               }`}
             >
               <span className="font-medium mr-3 text-purple-600">
-                {option.id})
+                {option.id}
               </span>
               {option.text}
             </motion.button>
@@ -433,98 +469,92 @@ const ExamPlayer = ({ examId }) => {
     );
   }
 
-  if (currentScreen === "welcome") {
-    return (
-      <div className="min-h-screen pt-16 bg-gradient-to-br from-purple-50 to-pink-50 relative overflow-hidden">
-        {/* Background Decorations */}
-        <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-purple-200/30 to-pink-200/30 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-yellow-200/30 to-orange-200/30 rounded-full translate-x-1/2 translate-y-1/2"></div>
+if (currentScreen === "welcome") {
+  return (
+    <div className="min-h-screen pt-16 bg-gradient-to-br from-purple-50 to-pink-50 relative overflow-hidden">
+      {/* Background Decorations */}
+      <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-purple-200/30 to-pink-200/30 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-yellow-200/30 to-orange-200/30 rounded-full translate-x-1/2 translate-y-1/2"></div>
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/50 p-8 md:p-12"
-          >
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-purple-600 to-pink-500 rounded-3xl mb-6">
-                <BookOpen className="h-10 w-10 text-white" />
-              </div>
-              <h1 className="text-4xl font-bold text-gray-800 mb-4">
-                LSL Entrance Examination
-              </h1>
-              <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                Welcome to the Lebanese Sign Language proficiency assessment.
-                This exam will help us determine your current skill level and
-                create a personalized learning path.
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/50 p-8 md:p-12"
+        >
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-purple-600 to-pink-500 rounded-3xl mb-6">
+              <BookOpen className="h-10 w-10 text-white" />
+            </div>
+
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
+              {examInfo?.name || "LSL Entrance Exam"}
+            </h1>
+
+            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
+              {examInfo?.description || "Welcome to the Lebanese Sign Language proficiency assessment."}
+            </p>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid md:grid-cols-3 gap-6 mb-8 text-center">
+            <div className="p-6 bg-purple-50 rounded-2xl">
+              <Clock className="h-8 w-8 text-purple-600 mx-auto mb-3" />
+              <h3 className="font-semibold text-gray-800 mb-1">Duration</h3>
+              <p className="text-gray-600">
+                {examInfo?.duration ? `${examInfo.duration} minutes` : "30 minutes"}
               </p>
             </div>
-
-            <div className="grid md:grid-cols-3 gap-6 mb-8">
-              <div className="text-center p-6 bg-purple-50 rounded-2xl">
-                <Clock className="h-8 w-8 text-purple-600 mx-auto mb-3" />
-                <h3 className="font-semibold text-gray-800 mb-2">Duration</h3>
-                <p className="text-gray-600">30 minutes</p>
-              </div>
-              <div className="text-center p-6 bg-pink-50 rounded-2xl">
-                <Target className="h-8 w-8 text-pink-600 mx-auto mb-3" />
-                <h3 className="font-semibold text-gray-800 mb-2">Questions</h3>
-                <p className="text-gray-600">
-                  {examQuestions.length} questions
-                </p>
-              </div>
-              <div className="text-center p-6 bg-yellow-50 rounded-2xl">
+            <div className="p-6 bg-pink-50 rounded-2xl">
+              <Target className="h-8 w-8 text-pink-600 mx-auto mb-3" />
+              <h3 className="font-semibold text-gray-800 mb-1">Questions</h3>
+              <p className="text-gray-600">
+                {examQuestions.length} {examQuestions.length === 1 ? "question" : "questions"}
+              </p>
+            </div>
+            <div className="p-6 bg-yellow-50 rounded-2xl">
                 <Award className="h-8 w-8 text-yellow-600 mx-auto mb-3" />
-                <h3 className="font-semibold text-gray-800 mb-2">Levels</h3>
-                <p className="text-gray-600">Beginner to Advanced</p>
-              </div>
-            </div>
+                <h3 className="font-semibold text-gray-800 mb-1">Level</h3>
+                <p className="text-gray-600">
+                    {examInfo?.level_id || "Beginner to Advanced"}
+                    
+                </p>
+                </div>
+             </div>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 mb-8">
-              <h3 className="font-semibold text-blue-800 mb-3 flex items-center">
-                <Users className="h-5 w-5 mr-2" />
-                Exam Instructions
-              </h3>
-              <ul className="text-blue-700 space-y-2">
-                <li>
-                  • Read each question carefully before selecting your answer
-                </li>
-                <li>
-                  • You can navigate between questions using the Previous/Next
-                  buttons
-                </li>
-                <li>
-                  • Some questions include images or videos - make sure to view
-                  them completely
-                </li>
-                <li>
-                  • You can change your answers before submitting the exam
-                </li>
-                <li>• The exam will auto-submit when time expires</li>
-                <li>
-                  • Your level will be determined based on your overall
-                  performance
-                </li>
-              </ul>
-            </div>
+          {/* Instructions */}
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 mb-8 text-left">
+            <h3 className="font-semibold text-blue-800 mb-3 flex items-center">
+              <Users className="h-5 w-5 mr-2" />
+              Exam Instructions
+            </h3>
+            <ul className="text-blue-700 space-y-2 list-disc pl-5">
+              <li>Read each question carefully before selecting your answer</li>
+              <li>You can navigate between questions using the Previous/Next buttons</li>
+              <li>Some questions include images or videos - make sure to view them completely</li>
+              <li>You can change your answers before submitting the exam</li>
+              <li>The exam will auto-submit when time expires</li>
+            </ul>
+          </div>
 
-            <div className="text-center">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={startExam}
-                className="bg-gradient-to-r from-purple-600 to-pink-500 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all flex items-center mx-auto"
-              >
-                Start Examination
-                <ArrowRight className="ml-2 h-6 w-6" />
-              </motion.button>
-            </div>
-          </motion.div>
-        </div>
+          <div className="text-center">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={startExam}
+              className="bg-gradient-to-r from-purple-600 to-pink-500 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all flex items-center mx-auto"
+            >
+              Start Examination
+              <ArrowRight className="ml-2 h-6 w-6" />
+            </motion.button>
+          </div>
+        </motion.div>
       </div>
-    );
-  }
+    </div>
+  );
+}
+
 
   if (currentScreen === "exam" && examQuestions.length > 0) {
     const currentQ = examQuestions[currentQuestion];

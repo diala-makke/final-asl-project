@@ -1,7 +1,7 @@
-"use client";
 
 import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import {
   Plus,
@@ -24,17 +24,21 @@ import {
 } from "lucide-react";
 import { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
-import { examAPI, examQuestionAPI } from "../../api";
+import { examAPI, examQuestionAPI , levelAPI} from "../../api";
 
-const ExamBuilder = ({ userRole = "admin", examId = null }) => {
+const ExamBuilder = ({userRole = "admin", examId: initialExamId = null }) => {
   const { user } = useContext(AuthContext);
   const [examData, setExamData] = useState({
-    name: "",
-    description: "",
-    exam_date: "",
-    duration: 30,
-    allow_image_upload: false,
-  });
+  name: "",
+  description: "",
+  exam_date: "",
+  duration: 30,
+  allow_image_upload: false,
+  level_id: null, 
+});
+
+const [levelsList, setLevelsList] = useState([]);
+
   const [questions, setQuestions] = useState([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,32 +46,51 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
   const [uploadProgress, setUploadProgress] = useState({});
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [examId, setExamId] = useState(initialExamId);
+  
 
-  useEffect(() => {
-    if (examId) {
-      loadExistingExam(examId);
-    } else {
-      setQuestions([
-        {
-          id: Date.now(),
-          question_text: "",
-          question_type: "text",
-          question_media_url: "",
-          question_media_file: null,
-          answer_type: "multiple_choice",
-          options: [
-            { id: 1, text: "", image_url: "", image_file: null },
-            { id: 2, text: "", image_url: "", image_file: null },
-            { id: 3, text: "", image_url: "", image_file: null },
-            { id: 4, text: "", image_url: "", image_file: null },
-          ],
-          correct_answer: "",
-          points: 1,
-          order: 1,
-        },
-      ]);
+
+ // Load exam data or default questions
+useEffect(() => {
+  if (examId) {
+    loadExistingExam(examId);
+  } else {
+    setQuestions([
+      {
+        id: Date.now(),
+        question_text: "",
+        question_type: "text",
+        question_media_url: "",
+        question_media_file: null,
+        answer_type: "multiple_choice",
+        options: [
+          { id: 1, text: "", image_url: "", image_file: null },
+          { id: 2, text: "", image_url: "", image_file: null },
+          { id: 3, text: "", image_url: "", image_file: null },
+          { id: 4, text: "", image_url: "", image_file: null },
+        ],
+        correct_answer: "",
+        points: 1,
+        order: 1,
+      },
+    ]);
+  }
+}, [examId]);
+
+// Fetch all levels for optional level selection
+useEffect(() => {
+  const fetchLevels = async () => {
+    try {
+      const res = await levelAPI.getAll(); // API should return array of levels
+      setLevelsList(res.data); // e.g., [{id: 1, name: "Level One"}, ...]
+    } catch (err) {
+      console.error("Failed to load levels", err);
     }
-  }, [examId]);
+  };
+
+  fetchLevels();
+}, []);
+
 
   const loadExistingExam = async (id) => {
     try {
@@ -83,6 +106,8 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
         exam_date: examResponse.data.exam_date,
         duration: examResponse.data.duration,
         allow_image_upload: examResponse.data.allow_image_upload,
+        level_id: examResponse.data.level_id || null,
+
       });
 
       setQuestions(
@@ -118,7 +143,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
           ...examData,
           user_id: user.id,
         });
-        examId = response.data.id;
+        setExamId(response.data.id);
       }
 
       return response.data;
@@ -143,44 +168,51 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const validateQuestions = () => {
-    const newErrors = {};
+ const validateQuestions = () => {
+  const newErrors = {};
 
-    questions.forEach((question, index) => {
-      if (!question.question_text.trim()) {
-        newErrors[`question_${question.id}_text`] = `Question ${
-          index + 1
-        } text is required`;
+  questions.forEach((question, index) => {
+    // Basic text required
+    if (!question.question_text.trim()) {
+      newErrors[`question_${question.id}_text`] = `Question ${index + 1} text is required`;
+    }
+
+    // Image or Video question must have media file or URL
+    if ((question.question_type === "image" || question.question_type === "video") &&
+        !question.question_media_url &&
+        !question.question_media_file) {
+      newErrors[`question_${question.id}_media`] = `Question ${index + 1} must have a ${question.question_type} uploaded`;
+    }
+
+    // Multiple Choice
+    if (question.answer_type === "multiple_choice") {
+      if (!question.correct_answer) {
+        newErrors[`question_${question.id}_correct`] = `Question ${index + 1} must have a correct option selected`;
       }
-
-      if (question.answer_type === "multiple_choice") {
-        if (!question.correct_answer) {
-          newErrors[`question_${question.id}_correct`] = `Question ${
-            index + 1
-          } must have a correct answer`;
+      question.options.forEach((option, optIndex) => {
+        if (!option.text.trim() && !option.image_url && !option.image_file) {
+          newErrors[`question_${question.id}_option_${option.id}`] =
+            `Question ${index + 1}, Option ${optIndex + 1} must have text or image`;
         }
-        question.options.forEach((option, optIndex) => {
-          if (!option.text.trim() && !option.image_url && !option.image_file) {
-            newErrors[
-              `question_${question.id}_option_${option.id}`
-            ] = `Question ${index + 1}, Option ${optIndex + 1} is empty`;
-          }
-        });
-      }
+      });
+    }
 
-      if (
-        question.answer_type === "image_upload" &&
-        !question.correct_answer.trim()
-      ) {
-        newErrors[`question_${question.id}_correct_text`] = `Question ${
-          index + 1
-        } must have a correct answer description`;
-      }
-    });
+    // Text answer (manual)
+    if (question.answer_type === "text" && !question.correct_answer.trim()) {
+      newErrors[`question_${question.id}_correct`] = `Question ${index + 1} must have a sample correct answer`;
+    }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+    // Image upload (manual)
+    if (question.answer_type === "image_upload" && !question.correct_answer.trim()) {
+      newErrors[`question_${question.id}_correct_text`] =
+        `Question ${index + 1} must have a description of the correct image`;
+    }
+  });
+
+  setErrors(newErrors);
+  return Object.keys(newErrors).length === 0;
+};
+
 
   const handleFileUpload = async (file, uploadId, type) => {
     if (!file) return null;
@@ -278,63 +310,63 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
     };
   };
 
-  const saveQuestions = async () => {
-    try {
-      setIsLoading(true);
+ const saveQuestions = async (examIdToUse) => {
+  try {
+    setIsLoading(true);
 
-      const processedQuestions = await Promise.all(
-        questions.map(uploadMediaFiles)
-      );
+    const processedQuestions = await Promise.all(
+      questions.map(uploadMediaFiles)
+    );
 
-      const savedQuestions = await Promise.all(
-        processedQuestions.map(async (question) => {
-          const { id, ...questionData } = question;
+    const savedQuestions = await Promise.all(
+      processedQuestions.map(async (question) => {
+        const { id, ...questionData } = question;
 
-          const cleanQuestionData = {
-            ...questionData,
+        const cleanQuestionData = {
+          ...questionData,
+          correct_answer: questionData.correct_answer?.toString() || "",
+          options:
+            questionData.options?.map((opt) => ({
+              id: opt.id,
+              text: opt.text || "",
+              image_url: opt.image_url || "",
+            })) || [],
+        };
 
-            correct_answer: questionData.correct_answer?.toString() || "",
+        try {
+          const response =
+            id.toString().length > 10
+              ? await examQuestionAPI.create(examIdToUse, cleanQuestionData)
+              : await examQuestionAPI.update(examIdToUse, id, cleanQuestionData);
 
-            options:
-              questionData.options?.map((opt) => ({
-                id: opt.id,
-                text: opt.text || "",
-                image_url: opt.image_url || "",
-              })) || [],
-          };
+          return response.data;
+        } catch (error) {
+          console.error("Error saving question:", error);
+          throw error;
+        }
+      })
+    );
 
-          try {
-            const response =
-              id.toString().length > 10
-                ? await examQuestionAPI.create(examId, cleanQuestionData)
-                : await examQuestionAPI.update(examId, id, cleanQuestionData);
-            return response.data;
-          } catch (error) {
-            console.error("Error saving question:", error);
-            throw error;
-          }
-        })
-      );
+    await examQuestionAPI.reorder(
+      examIdToUse,
+      savedQuestions.map((q, index) => ({
+        id: q.id,
+        order: index + 1,
+      }))
+    );
 
-      await examQuestionAPI.reorder(
-        examId,
-        savedQuestions.map((q, index) => ({
-          id: q.id,
-          order: index + 1,
-        }))
-      );
+    setSuccessMessage(
+      examIdToUse ? "Exam updated successfully!" : "Exam created successfully!"
+    );
+    setShowPreview(true);
+  } catch (error) {
+    console.error("Error saving questions:", error);
+    setErrors({ submit: "Failed to save questions. Please try again." });
+  } finally {
+    setIsLoading(false);
+  }
+};
 
-      setSuccessMessage(
-        examId ? "Exam updated successfully!" : "Exam created successfully!"
-      );
-      setShowPreview(true);
-    } catch (error) {
-      console.error("Error saving questions:", error);
-      setErrors({ submit: "Failed to save questions. Please try again." });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleStep1Next = async () => {
     if (!validateExamDetails()) return;
@@ -342,23 +374,24 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
   };
 
   const handleSubmit = async () => {
-    if (!validateQuestions()) return;
+  if (!validateQuestions()) return;
 
-    try {
-      const exam = await saveExamDetails();
-      if (!examId && exam?.id) {
-        examId = exam.id;
-      }
+  try {
+    const exam = await saveExamDetails();
 
-      await saveQuestions();
-    } catch (error) {
-      console.error("Exam submission failed:", error);
-      setErrors({
-        submit:
-          "Failed to save exam. Please check your connection and try again.",
-      });
+    if (!examId && exam?.id) {
+      setExamId(exam.id);
     }
-  };
+
+    await saveQuestions(exam.id);
+  } catch (error) {
+    console.error("Exam submission failed:", error);
+    setErrors({
+      submit: "Failed to save exam. Please check your connection and try again.",
+    });
+  }
+};
+
 
   const addQuestion = () => {
     setQuestions([
@@ -741,6 +774,28 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                     </p>
                   )}
                 </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Optional: Associate with Level
+                        </label>
+                        <select
+                          value={examData.level_id || ""}
+                          onChange={(e) =>
+                            setExamData((prev) => ({
+                              ...prev,
+                              level_id: e.target.value ? parseInt(e.target.value, 10) : null,
+                            }))
+                          }
+                          className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                          <option value="">-- None --</option>
+                          {levelsList.map((level) => (
+                            <option key={level.id} value={level.id}>
+                              {level.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
@@ -1099,6 +1154,11 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                           />
                                         </label>
                                       </div>
+                                        {errors[`question_${question.id}_media`] && (
+                                  <p className="text-red-500 text-sm mt-1">
+                                    {errors[`question_${question.id}_media`]}
+                                  </p>
+                                )}
                                     </div>
                                   )}
                                 </div>
@@ -1188,7 +1248,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                               {String.fromCharCode(
                                                 65 + optIndex
                                               )}
-                                              )
+                                              
                                             </span>
                                             <input
                                               type="text"
@@ -1212,7 +1272,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                                 65 + optIndex
                                               )}`}
                                             />
-                                            <div className="flex items-center space-x-2">
+                                              {/* <div className="flex items-center space-x-2">
                                               <label className="flex items-center justify-center w-10 h-10 border-2 border-gray-300 border-dashed rounded cursor-pointer hover:border-blue-400 transition-colors">
                                                 {option.image_file ? (
                                                   <ImageIcon className="w-5 h-5 text-green-500" />
@@ -1253,7 +1313,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                                   <X className="h-4 w-4" />
                                                 </button>
                                               )}
-                                            </div>
+                                            </div> */}
                                           </div>
                                         )
                                       )}
@@ -1273,7 +1333,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                   </div>
                                 )}
 
-                                {question.answer_type === "text" && (
+                               {question.answer_type === "text" && (
                                   <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                       Expected Answer (for reference)
@@ -1287,11 +1347,19 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                           e.target.value
                                         )
                                       }
-                                      className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-16 resize-none"
+                                      className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-16 resize-none ${
+                                        errors[`question_${question.id}_correct`] ? "border-red-500" : "border-gray-200"
+                                      }`}
                                       placeholder="Sample correct answer for manual grading reference..."
                                     />
+                                    {errors[`question_${question.id}_correct`] && (
+                                      <p className="text-red-500 text-sm mt-1">
+                                        {errors[`question_${question.id}_correct`]}
+                                      </p>
+                                    )}
                                   </div>
                                 )}
+
 
                                 {question.answer_type === "image_upload" && (
                                   <div className="space-y-4">
@@ -1313,35 +1381,26 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                         Expected Correct Answer (Text
                                         Description) *
                                       </label>
-                                      <textarea
-                                        value={question.correct_answer}
-                                        onChange={(e) =>
-                                          updateQuestion(
-                                            question.id,
-                                            "correct_answer",
-                                            e.target.value
-                                          )
-                                        }
-                                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-16 resize-none ${
-                                          errors[
-                                            `question_${question.id}_correct_text`
-                                          ]
-                                            ? "border-red-500"
-                                            : "border-gray-200"
-                                        }`}
-                                        placeholder="Describe what the correct image should contain..."
-                                      />
-                                      {errors[
-                                        `question_${question.id}_correct_text`
-                                      ] && (
-                                        <p className="text-red-500 text-sm mt-1">
-                                          {
-                                            errors[
-                                              `question_${question.id}_correct_text`
-                                            ]
-                                          }
-                                        </p>
-                                      )}
+                                 <textarea
+                                      value={question.correct_answer}
+                                      onChange={(e) =>
+                                        updateQuestion(
+                                          question.id,
+                                          "correct_answer",
+                                          e.target.value
+                                        )
+                                      }
+                                      className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-16 resize-none ${
+                                        errors[`question_${question.id}_correct_text`] ? "border-red-500" : "border-gray-200"
+                                      }`}
+                                      placeholder="Describe what the correct image should contain..."
+                                    />
+                                    {errors[`question_${question.id}_correct_text`] && (
+                                      <p className="text-red-500 text-sm mt-1">
+                                        {errors[`question_${question.id}_correct_text`]}
+                                      </p>
+                                    )}
+
                                     </div>
                                   </div>
                                 )}
@@ -1375,7 +1434,11 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                   Back to Details
                 </button>
                 <button
-                  onClick={() => setCurrentStep(3)}
+                  onClick={() => {
+                    if (validateQuestions()) {
+                      setCurrentStep(3);
+                    }
+                  }}
                   className="bg-gradient-to-r from-green-600 to-emerald-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all flex items-center"
                 >
                   Review Exam
@@ -1533,7 +1596,7 @@ const ExamBuilder = ({ userRole = "admin", examId = null }) => {
                                 }`}
                               >
                                 <span className="text-sm font-medium w-6">
-                                  {String.fromCharCode(65 + optIndex)})
+                                  {String.fromCharCode(65 + optIndex)}
                                 </span>
                                 <span className="text-sm whitespace-pre-wrap">
                                   {option.text}
