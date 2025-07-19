@@ -31,7 +31,9 @@ const NavbarStudent = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useContext(AuthContext)
-  const [level, setLevel] = useState(null) // State to store the level data
+  const [level, setLevel] = useState(null) 
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000";
+
 
   // Mock notifications
   const notifications = [
@@ -73,6 +75,9 @@ const NavbarStudent = () => {
 }, [user])
 
 console.log("User:", user)
+console.log("Image path:", user?.profile_image);
+console.log("Full URL:", `${import.meta.env.VITE_BACKEND_URL}/storage/${user?.profile_image}`);
+
 
 
   useEffect(() => {
@@ -158,8 +163,9 @@ console.log("User:", user)
     // { name: "Dictionary", path: "/student/dictionary", icon: Search },
     // { icon: MessageCircle, name: "Chat", path: "/student/chat" },
     // { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
-    { name: "Certificate", path: "/student/certificate/:levelId", icon: Search },
-
+ { name: "Certificate",
+  path: user ? `/student/certificate/${user.id}` : "#",
+  icon: Search}
   ]
 
   return (
@@ -209,25 +215,25 @@ console.log("User:", user)
             {/* Right Side - Responsive layout */}
             <div className="flex items-center space-x-1 sm:space-x-2 lg:space-x-4">
               {/* Search - Desktop only, mobile has separate search */}
-              <motion.button
+              {/* <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setShowMobileSearch(true)}
                 className="p-1.5 sm:p-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50 rounded-full transition-colors lg:hidden"
               >
                 <Search className="h-4 w-4 sm:h-5 sm:w-5" />
-              </motion.button>
+              </motion.button> */}
 
-              <motion.button
+              {/* <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 className="hidden lg:flex p-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50 rounded-full transition-colors"
               >
                 <Search className="h-5 w-5" />
-              </motion.button>
+              </motion.button> */}
 
               {/* Notifications - Responsive sizing */}
-              <div className="relative notifications-menu">
+              {/* <div className="relative notifications-menu">
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -240,10 +246,10 @@ console.log("User:", user)
                       {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
-                </motion.button>
+                </motion.button> */}
 
                 {/* Notifications Dropdown - Responsive positioning */}
-                <AnimatePresence>
+                {/* <AnimatePresence>
                   {showNotifications && (
                     <motion.div
                       initial={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -290,7 +296,7 @@ console.log("User:", user)
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </div> */}
 
               {/* Profile Menu - Responsive sizing */}
               <div className="relative profile-menu">
@@ -300,11 +306,18 @@ console.log("User:", user)
                   onClick={() => setShowProfileMenu(!showProfileMenu)}
                   className="flex items-center space-x-1 sm:space-x-2 bg-gradient-to-r from-purple-100 to-pink-100 hover:from-purple-200 hover:to-pink-200 rounded-full p-1 sm:p-2 transition-all"
                 >
-                  <img
-                    src={user?.avatar || "/placeholder.svg?height=40&width=40"}
-                    alt={user?.name || "User"}
-                    className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
-                  />
+
+                <img
+                  src={
+                    user?.profile_image
+                      ? `${BACKEND_URL}/storage/${user.profile_image}`
+                      : "/placeholder.svg"
+                  }
+                  alt={user?.name || "User"}
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
+                />
+
+
                   <span className="hidden sm:inline-block font-medium text-gray-700 text-sm max-w-[150px] truncate">
                     {user?.name || "User"}
                   </span>
@@ -400,11 +413,15 @@ console.log("User:", user)
               <div className="px-3 sm:px-4 pt-2 pb-3 space-y-1">
                 {/* User Info - Mobile */}
                 <div className="flex items-center space-x-3 px-3 py-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg mb-3">
-                  <img
-                    src={user?.avatar || "/placeholder.svg"}
-                    alt={user?.name || "User"}
-                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-white shadow-sm"
-                  />
+                 <img
+                  src={
+                    user?.profile_image
+                      ? `${import.meta.env.VITE_BACKEND_URL}/storage/${user.profile_image}`
+                      : "/placeholder.svg"
+                  }
+                  alt={user?.name || "User"}
+                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-white shadow-sm"
+                />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-800 truncate">{user?.name || "User"}</p>
                     <p className="text-sm text-gray-600">

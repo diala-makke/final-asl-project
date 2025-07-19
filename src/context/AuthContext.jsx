@@ -23,11 +23,20 @@ export const AuthProvider = ({ children }) => {
       storedUser = secondaryStorage.getItem(USER_DATA);
     }
 
-    if (token && storedUser) {
-      setUser(JSON.parse(storedUser));
-    } else {
-      setUser(null);
-    }
+    
+if (token && storedUser) {
+  const parsedUser = JSON.parse(storedUser);
+
+  // If image is missing but profile_image is available, compute full URL
+  if (!parsedUser.image && parsedUser.profile_image) {
+    parsedUser.image = `${import.meta.env.VITE_BACKEND_URL}/storage/${parsedUser.profile_image}`;
+  }
+
+  setUser(parsedUser);
+} else {
+  setUser(null);
+}
+
 
     setLoading(false);
   }, []);

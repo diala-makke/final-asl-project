@@ -124,7 +124,14 @@ const AppContent = () => {
           <Route  path="/student/levels/:levelId/courses/:courseId" element={<ProtectedRoutes allowedRoles={["student"]}><CourseDetailStudent /></ProtectedRoutes>} />
           <Route  path="/student/courses/:courseId/lessons/:lessonId/video/:videoId" element={<ProtectedRoutes allowedRoles={["student"]}><LessonsPage /></ProtectedRoutes>} />
           <Route path="/student/levels/:levelId/exam" element={<LevelExam />} />
-          <Route path="/student/certificate/:levelId" element={<ProtectedRoutes allowedRoles={["student"]}><Certificate /></ProtectedRoutes>} />
+          <Route
+            path="/student/certificate/:userId"
+            element={
+              <ProtectedRoutes allowedRoles={["student"]}>
+                <Certificate />
+              </ProtectedRoutes>
+            }
+          />
          <Route path="/student/chapterlist" element={<ProtectedRoutes allowedRoles={["student"]}><CourseChaptersList /></ProtectedRoutes>} />
          <Route path="/student/payment" element={<Payment />} /> 
 

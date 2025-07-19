@@ -66,6 +66,17 @@
     }
     return api.post("api/videos", data);
   },
+
+    uploadProfileImage: (formData) =>
+    api.post("api/user/profile-image", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+
+  deleteProfileImage: () =>
+    api.delete("api/user/profile-image"),
+
     getUserById: (id) => api.get(`api/users/${id}`),
     // updateUserProfileById: (id, data) => api.put(`api/users/${id}/profile`, data),
     deleteUserById: (id) => api.delete(`api/users/${id}`), // Soft-delete (updates deleted_at)
@@ -261,16 +272,15 @@
 
 
   // CERTIFICATE API
-  export const certificateAPI = {
-    generate: (userId, levelId) =>
-      api.get(`api/certificates/generate/${userId}/${levelId}`),
-    download: (courseId) =>
-      api.get(`api/certificate/download/${courseId}`, { responseType: "blob" }),
-    // fetch all certificates for the logged-in user
-    getAllForUser: () =>
-      api.get("api/certificates"),
-  };
-
+export const certificateAPI = {
+  generate: (userId, levelId) =>
+    api.get(`api/certificates/generate/${userId}/${levelId}`),
+  download: (courseId) =>
+    api.get(`api/certificate/download/${courseId}`, { responseType: "blob" }),
+  // fetch all certificates for the logged-in user
+  getAllForUser: (userId) =>
+    api.get(`api/certificates/user/${userId}`),
+};
 
   // RATING API
   export const ratingAPI = {

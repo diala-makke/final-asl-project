@@ -18,6 +18,8 @@ import {
 import StreakTracker from "./StreakTracker";
 import { updateProfile, changePassword } from "../../api";
 import { AuthContext } from "../../context/AuthContext";
+import { userAPI } from "../../api";
+
 
 
  const ProfileMenuItem = ({ icon: Icon, title, badge, onClick }) => (
@@ -45,18 +47,68 @@ import { AuthContext } from "../../context/AuthContext";
   const MainProfileView = ({
   userType,
   userData,
+  userImage,
   setCurrentView,
   weekDays,
   handleLogout,
   handleDeleteAccount,
+   handleImageUpload,    
+  handleImageDelete  
 }) => (
     <div className="max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="w-24 h-24 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl font-bold text-white">
-            {userData?.name ? userData.name.split(" ").map((n) => n[0]).join("") : ""}
-          </span>
-        </div>
+       <div className="mb-4 text-center">
+  {(userImage || userData?.image || userData?.profile_image) ? (
+    <div className="relative w-24 h-24 mx-auto">
+      <img
+        src={
+        userImage ||
+        (userData?.image?.startsWith("http")
+        ? userData.image
+        : `${import.meta.env.VITE_BACKEND_URL}/storage/${userData.image || userData.profile_image}`)
+
+        }
+        alt="Profile"
+        onError={(e) => {
+          e.target.onerror = null;
+          e.target.style.display = "none";
+        }}
+        className="w-24 h-24 object-cover rounded-full border-4 border-purple-300"
+      />
+      <button
+      onClick={handleImageDelete}
+      className="text-xs text-red-500 hover:underline mt-2 block mx-auto whitespace-nowrap mb-2"
+    >
+      Delete Image
+    </button>
+
+    </div>
+  ) : (
+    <div>
+      <div className="w-24 h-24 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-2">
+        <span className="text-2xl font-bold text-white">
+          {userData?.name ? userData.name.split(" ").map(n => n[0]).join("") : ""}
+        </span>
+      </div>
+      <div className="flex flex-col items-center mt-2">
+        <label
+          htmlFor="upload-image"
+          className="cursor-pointer text-sm text-purple-600 hover:underline"
+        >
+          Upload Profile Image
+        </label>
+        <input
+          id="upload-image"
+          type="file"
+          accept="image/*"
+          onChange={handleImageUpload}
+          className="hidden"
+        />
+      </div>
+    </div>
+  )}
+</div>
+
         <h1 className="text-3xl font-bold text-gray-800 mb-2">{userData?.name || "User"}</h1>
         <p className="text-gray-600">{userData?.email}</p>
         {userData?.address && <p className="text-gray-600">Address: {userData.address}</p>}
@@ -104,13 +156,13 @@ import { AuthContext } from "../../context/AuthContext";
         </motion.div>
       )}
 
-      <motion.button
+      {/* <motion.button
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg mb-8 shadow-lg hover:shadow-xl transition-all"
       >
         Upgrade to Premium
-      </motion.button>
+      </motion.button> */}
 
       <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Account</h3>
@@ -125,15 +177,15 @@ import { AuthContext } from "../../context/AuthContext";
             title="Change password" 
             onClick={() => setCurrentView("changePassword")} 
           />
-          <ProfileMenuItem 
+          {/* <ProfileMenuItem 
             icon={Globe} 
             title="Switch language" 
             onClick={() => console.log("Switch language")} 
-          />
+          /> */}
         </div>
       </div>
 
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Subscription</h3>
         <div className="space-y-3">
           <ProfileMenuItem 
@@ -143,9 +195,9 @@ import { AuthContext } from "../../context/AuthContext";
             onClick={() => console.log("Payment plans")} 
           />
         </div>
-      </div>
+      </div> */}
 
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">
           {userType === "student" ? "Learning progress" : "Teaching progress"}
         </h3>
@@ -161,7 +213,7 @@ import { AuthContext } from "../../context/AuthContext";
             onClick={() => console.log("Reset progress")} 
           />
         </div>
-      </div>
+      </div> */}
 
       <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Support</h3>
@@ -427,7 +479,7 @@ const EditPersonalView = ({
   );
 
 const ProfileComponent = ({ userType = "student", userData = null }) => {
-const { updateUser } = useContext(AuthContext);
+const { updateUser, logout } = useContext(AuthContext);
 
   const [currentView, setCurrentView] = useState("main");
   const [showPassword, setShowPassword] = useState({
@@ -439,6 +491,9 @@ const { updateUser } = useContext(AuthContext);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [hasInitialized, setHasInitialized] = useState(false);
+const [userImage, setUserImage] = useState(userData?.image || null);
+
+
 
   const [formData, setFormData] = useState({
     name: "",
@@ -463,6 +518,12 @@ const { updateUser } = useContext(AuthContext);
         dob: userData.dob || "",
         phone_nb: userData.phone_nb || "",
       }));
+      const fullImageUrl = userData.profile_image
+        ? `${import.meta.env.VITE_BACKEND_URL}/storage/${userData.profile_image}`
+        : null;
+
+      setUserImage(userData.image || fullImageUrl);
+
       setHasInitialized(true);
     }
   }, [userData, hasInitialized]);
@@ -478,6 +539,61 @@ const { updateUser } = useContext(AuthContext);
     }));
     if (error) setError(null);
   };
+
+// FOR IMAGE PROFILE PHOTO 
+  const handleImageUpload = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  try {
+    setLoading(true);
+    const res = await userAPI.uploadProfileImage(formData);
+
+    const imageUrl = res?.data?.image_url;  // full URL for display
+    const imagePath = res?.data?.image;     // relative path for saving
+
+    setUserImage(imageUrl); // for UI
+    setSuccess("Image uploaded successfully!");
+    setError(null);
+
+    //  Previously you did:
+    // updateUser({ ...userData, image: imageUrl }); // causes double prefix like: undefined/storage/...
+
+    //  Correct:
+   updateUser({ ...userData, profile_image: imagePath });
+   console.log("User image path:", userData?.image, userData?.profile_image);
+
+  } catch (err) {
+    setError("Failed to upload image.");
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+const handleImageDelete = async () => {
+  try {
+    setLoading(true);
+    await userAPI.deleteProfileImage();
+
+    setUserImage(null);
+
+    if (updateUser) {
+      updateUser({ ...userData, image: null, profile_image: null });
+    }
+
+    setSuccess("Image deleted successfully!");
+    setError(null);
+  } catch (err) {
+    setError("Failed to delete image.");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
 // useEffect(() => {
 //   console.log('ProfileComponent re-rendered');
@@ -571,10 +687,11 @@ const { updateUser } = useContext(AuthContext);
     }
   };
 
-  const handleLogout = () => {
-    console.log("Logging out");
-    // TODO: Implement logout logic
-  };
+ const handleLogout = () => {
+  logout(); // this clears user and storage
+  window.location.href = "/login"; // or use navigate("/login") if using React Router
+};
+
 
   const handleDeleteAccount = () => {
     console.log("Deleting account");
@@ -599,11 +716,14 @@ const { updateUser } = useContext(AuthContext);
       {currentView === "main" && (
   <MainProfileView
     userType={userType}
-    userData={userData}
+    userData={{ ...userData, image: userImage }} 
+    userImage={userImage} 
     setCurrentView={setCurrentView}
     weekDays={weekDays}
     handleLogout={handleLogout}
     handleDeleteAccount={handleDeleteAccount}
+    handleImageUpload={handleImageUpload} 
+    handleImageDelete={handleImageDelete} 
   />
 )}
 

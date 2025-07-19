@@ -5,7 +5,10 @@ import ProfileComponent from "../common/ProfileComponent";
 import { AuthContext } from "../../context/AuthContext";
 
 const ProfileStudent = () => {
-  const { user, loading } = useContext(AuthContext);
+  const { user, loading  } = useContext(AuthContext);
+
+  
+
 
   if (loading) return <div className="text-center py-20">Loading...</div>;
 
