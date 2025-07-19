@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useContext } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Menu,
@@ -17,9 +17,10 @@ import {
   Layers,
   MessageCircle
 } from "lucide-react"
-import {  AnimatePresence } from "framer-motion"
-  // eslint-disable-next-line no-unused-vars
-    import { motion } from "framer-motion"
+import { AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
+import { AuthContext } from "../../context/AuthContext"
+import { levelAPI } from "../../api" // Make sure to import your api client
 
 const NavbarStudent = () => {
   const [isOpen, setIsOpen] = useState(false)
@@ -29,16 +30,8 @@ const NavbarStudent = () => {
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-
-  // Mock user data - this would come from context/state management
-  const [userData, setUserData] = useState({
-    name: "Ahmad",
-    email: "ahmad@example.com",
-    avatar: "/placeholder.svg?height=40&width=40",
-    level: "Beginner",
-    xp: 1250,
-    streak: 3,
-  })
+  const { user, logout } = useContext(AuthContext)
+  const [level, setLevel] = useState(null) // State to store the level data
 
   // Mock notifications
   const notifications = [
@@ -69,6 +62,18 @@ const NavbarStudent = () => {
   ]
 
   const unreadCount = notifications.filter((n) => !n.read).length
+
+ useEffect(() => {
+  const levelId =  user?.level_id 
+  if (levelId) {
+    levelAPI.getById(levelId)
+      .then(setLevel)
+      .catch((err) => console.error("Failed to fetch level data", err))
+  }
+}, [user])
+
+console.log("User:", user)
+
 
   useEffect(() => {
     const handleScroll = () => {
@@ -121,10 +126,9 @@ const NavbarStudent = () => {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem("lsl_auth_token")
-    localStorage.removeItem("lsl_user")
-    navigate("/")
-  }
+    logout();
+    navigate("/login");
+  };
 
   // Diamond/Gem SVG Component for XP display
   const DiamondIcon = ({ className }) => (
@@ -149,11 +153,11 @@ const NavbarStudent = () => {
   const navigationItems = [
     { name: "Dashboard", path: "/student/dashboard", icon: BookOpen },
     { name: "Levels", path: "/student/levels", icon: Layers },
-    { name: "Practice", path: "/student/practice", icon: BookOpen },
-    { name: "Announcements", path: "/student/announcements", icon: Bell },
-    { name: "Dictionary", path: "/student/dictionary", icon: Search },
-    { icon: MessageCircle, name: "Chat", path: "/student/chat" },
-    { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
+    // { name: "Practice", path: "/student/practice", icon: BookOpen },
+    // { name: "Announcements", path: "/student/announcements", icon: Bell },
+    // { name: "Dictionary", path: "/student/dictionary", icon: Search },
+    // { icon: MessageCircle, name: "Chat", path: "/student/chat" },
+    // { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },
     { name: "Certificate", path: "/student/certificate/:levelId", icon: Search },
 
   ]
@@ -221,20 +225,6 @@ const NavbarStudent = () => {
               >
                 <Search className="h-5 w-5" />
               </motion.button>
-
-              {/* XP Display - Responsive sizing */}
-              <div className="hidden sm:flex items-center bg-orange-100 px-2 sm:px-3 py-1 sm:py-2 rounded-full">
-                <Trophy className="h-3 w-3 sm:h-4 sm:w-4 text-orange-600 mr-1 sm:mr-2" />
-                <span className="font-semibold text-orange-700 text-xs sm:text-sm">
-                  {userData.xp > 999 ? `${(userData.xp / 1000).toFixed(1)}k` : userData.xp}
-                </span>
-              </div>
-
-              {/* Streak Display - Responsive sizing */}
-              <div className="hidden sm:flex items-center bg-purple-100 px-2 sm:px-3 py-1 sm:py-2 rounded-full">
-                <DiamondIcon className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                <span className="font-semibold text-purple-700 text-xs sm:text-sm">{userData.streak}</span>
-              </div>
 
               {/* Notifications - Responsive sizing */}
               <div className="relative notifications-menu">
@@ -311,14 +301,14 @@ const NavbarStudent = () => {
                   className="flex items-center space-x-1 sm:space-x-2 bg-gradient-to-r from-purple-100 to-pink-100 hover:from-purple-200 hover:to-pink-200 rounded-full p-1 sm:p-2 transition-all"
                 >
                   <img
-                    src={userData.avatar || "/placeholder.svg"}
-                    alt={userData.name}
-                    className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm"
+                    src={user?.avatar || "/placeholder.svg?height=40&width=40"}
+                    alt={user?.name || "User"}
+                    className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
                   />
-                  <div className="text-left hidden md:block lg:hidden xl:block">
-                    <p className="font-medium text-gray-800 text-sm truncate max-w-20">{userData.name}</p>
-                    <p className="text-xs text-gray-600">{userData.level}</p>
-                  </div>
+                  <span className="hidden sm:inline-block font-medium text-gray-700 text-sm max-w-[150px] truncate">
+                    {user?.name || "User"}
+                  </span>
+
                   <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4 text-gray-600 hidden sm:block" />
                 </motion.button>
 
@@ -333,13 +323,13 @@ const NavbarStudent = () => {
                       className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-200 py-2 z-50"
                     >
                       <div className="px-4 py-3 border-b border-gray-100">
-                        <p className="font-medium text-gray-800 truncate">{userData.name}</p>
-                        <p className="text-sm text-gray-600 truncate">{userData.email}</p>
+                        <p className="font-medium text-gray-800 truncate">{user?.name || "User"}</p>
+                        <p className="text-sm text-gray-600 truncate">{user?.email || "—"}</p>
                         <div className="flex items-center space-x-2 mt-2">
-                          <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs font-medium">
-                            {userData.level}
-                          </span>
-                          <span className="text-xs text-gray-500">{userData.xp} XP</span>
+                            <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs font-medium">
+                              Level: {level?.name || user?.level_id || "—"}
+                            </span>
+                          {/* <span className="text-xs text-gray-500">{user?.xp || 0} XP</span> */}
                         </div>
                       </div>
 
@@ -411,24 +401,24 @@ const NavbarStudent = () => {
                 {/* User Info - Mobile */}
                 <div className="flex items-center space-x-3 px-3 py-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg mb-3">
                   <img
-                    src={userData.avatar || "/placeholder.svg"}
-                    alt={userData.name}
+                    src={user?.avatar || "/placeholder.svg"}
+                    alt={user?.name || "User"}
                     className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-white shadow-sm"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-800 truncate">{userData.name}</p>
+                    <p className="font-medium text-gray-800 truncate">{user?.name || "User"}</p>
                     <p className="text-sm text-gray-600">
-                      {userData.level} • {userData.xp} XP • {userData.streak} day streak
+                      {level?.name || user?.level || "—"} • {user?.xp || 0} XP • {user?.streak || 0} day streak
                     </p>
                   </div>
                   <div className="flex flex-col items-center space-y-1">
                     <div className="flex items-center bg-orange-100 px-2 py-1 rounded-full">
                       <Trophy className="h-3 w-3 text-orange-600 mr-1" />
-                      <span className="font-semibold text-orange-700 text-xs">{userData.xp}</span>
+                      <span className="font-semibold text-orange-700 text-xs">{user?.xp || 0}</span>
                     </div>
                     <div className="flex items-center bg-purple-100 px-2 py-1 rounded-full">
                       <DiamondIcon className="h-3 w-3 mr-1" />
-                      <span className="font-semibold text-purple-700 text-xs">{userData.streak}</span>
+                      <span className="font-semibold text-purple-700 text-xs">{user?.streak || 0}</span>
                     </div>
                   </div>
                 </div>

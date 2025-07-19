@@ -15,7 +15,6 @@ import { useNavigate } from "react-router-dom";
 import { examAPI } from "../../api";
 import { AuthContext } from "../../context/AuthContext";
 
-
 const EntranceExam = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
