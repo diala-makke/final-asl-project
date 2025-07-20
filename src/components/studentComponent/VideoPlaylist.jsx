@@ -30,9 +30,44 @@ const VideoPlaylist = forwardRef((props, ref) => {
           }
         }
 
-useImperativeHandle(ref, () => ({
-  markVideoAsCompleted
+        const refreshAll = async () => {
+  setLoading(true);
+  try {
+    const res = await videoAPI.getVideosByLesson(lessonId);
+    const lessonVideos = res.data.videos || [];
+    setVideos(lessonVideos);
+
+    const progressRes = await videoAPI.getLessonProgress(lessonId);
+    setProgress(progressRes.data);
+
+    const completedSet = new Set();
+    lessonVideos.forEach((v) => {
+      if (v.isCompleted) completedSet.add(v.id);
+    });
+
+    localStorage.setItem(`completed-videos-${lessonId}`, JSON.stringify([...completedSet]));
+    setCompletedVideos(completedSet);
+  } catch (err) {
+    console.error("Error refreshing video playlist:", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
+  useImperativeHandle(ref, () => ({
+  markVideoAsCompleted,
+  refreshProgressOnly,
+  refreshAll, 
 }));
+
+        const refreshProgressOnly = async () => {
+          try {
+            const progressRes = await videoAPI.getLessonProgress(lessonId);
+            setProgress(progressRes.data);
+          } catch (err) {
+            console.error("Error refreshing progress:", err);
+          }
+        };
 
     useEffect(() => {
       const fetchData = async () => {

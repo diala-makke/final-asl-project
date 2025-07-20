@@ -4,7 +4,7 @@
     // eslint-disable-next-line no-unused-vars
     import { AnimatePresence, motion } from "framer-motion"
     import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-    import { levelAPI, courseAPI, lessonAPI, videoAPI } from "../../api"; // adjust the path if needed
+    import { levelAPI, courseAPI, lessonAPI, videoAPI , userAPI} from "../../api"; // adjust the path if needed
     
 
     import {
@@ -42,6 +42,8 @@ import axios from "axios";
     const [selectedLevel, setSelectedLevel] = useState(null)
     const [selectedCourse, setSelectedCourse] = useState(null)
     const [selectedLesson, setSelectedLesson] = useState(null)
+    const [instructors, setInstructors] = useState([]);
+
 
   
    
@@ -88,6 +90,21 @@ import axios from "axios";
     const [showCoursePreview, setShowCoursePreview] = useState(false)
 
     useEffect(() => {
+  const fetchInstructors = async () => {
+    if (user?.role_id === 1) {
+      try {
+        const res = await userAPI.getInstructors();
+        setInstructors(res.data);
+      } catch (err) {
+        console.error("Failed to fetch instructors", err);
+      }
+    }
+  };
+
+  fetchInstructors();
+}, [user]);
+
+    useEffect(() => {
   const fetchCourses = async () => {
     try {
       const res = await courseAPI.getAll();
@@ -106,8 +123,8 @@ import axios from "axios";
 const fetchLevels = async () => {
   try {
     const res = await levelAPI.getAll();
-    console.log("Levels from API:", res.data); // ["one", "two"]
-       setLevels(res.data); //  Keep the full objects
+    console.log("Levels from API:", res.data); 
+       setLevels(res.data); 
 
 
 
@@ -151,6 +168,12 @@ const handleLevelSubmit = async (e) => {
 //     return;
 //   }
 
+  const getNextCourseOrder = (levelId) => {
+    const levelCourses = courses.filter(c => c.level_id === levelId);
+    const orders = levelCourses.map(c => c.order || 0);
+    return orders.length > 0 ? Math.max(...orders) + 1 : 1;
+  };
+
 
 const handleCourseSubmit = async (e) => {
   e.preventDefault();
@@ -160,7 +183,6 @@ const handleCourseSubmit = async (e) => {
     return;
   }
 
-  //  If user already selected an existing course, skip creation
   if (selectedCourse) {
     console.log("Using existing course:", selectedCourse);
     setCurrentStep(3);
@@ -168,10 +190,15 @@ const handleCourseSubmit = async (e) => {
   }
 
   try {
+    // Get max existing order for this level
+         const nextOrder = getNextCourseOrder(selectedLevel.id);
+
+
     const courseData = {
       title: courseForm.title,
       description: courseForm.description,
       level_id: selectedLevel.id,
+      order: nextOrder,
     };
 
     const res = await courseAPI.create(courseData);
@@ -188,23 +215,40 @@ const handleCourseSubmit = async (e) => {
 };
 
 
+const getNextLessonOrder = (courseId) => {
+  const courseLessons = lessons.filter(l => l.course_id === courseId);
+  const orders = courseLessons.map(l => l.order || 0);
+  return orders.length > 0 ? Math.max(...orders) + 1 : 1;
+};
 
-  const handleLessonSubmit = async (e) => {
+
+
+
+const handleLessonSubmit = async (e) => {
   e.preventDefault();
+
   try {
+    // Get the current lessons in this course
+  const nextLessonOrder = getNextLessonOrder(selectedCourse.id);
+
+
     const lessonData = {
       ...lessonForm,
       course_id: selectedCourse.id,
-      
+      order: nextLessonOrder,
     };
-    delete lessonData.video_id;
+
+    if (user?.role_id === 1 && lessonForm.user_id) {
+      lessonData.user_id = lessonForm.user_id;
+    }
+
     const res = await lessonAPI.create(lessonData);
     const newLesson = res.data;
 
     const updatedLessonsRes = await courseAPI.getLessonsByCourse(selectedCourse.id);
-        const updatedLessons = Array.isArray(updatedLessonsRes.data)
-        ? updatedLessonsRes.data
-        : updatedLessonsRes.data?.lessons || [];
+    const updatedLessons = Array.isArray(updatedLessonsRes.data)
+      ? updatedLessonsRes.data
+      : updatedLessonsRes.data?.lessons || [];
 
     setLessons(updatedLessons);
     setSelectedLesson(newLesson);
@@ -212,15 +256,104 @@ const handleCourseSubmit = async (e) => {
     setLessonForm({
       title: "",
       course_id: "",
+      user_id: "",
       duration_minutes: 0,
-      order: lessons.length + 1,
+      order: 1,
       image_url: "",
     });
+
     setCurrentStep(4);
   } catch (err) {
     console.error("Error creating lesson:", err);
   }
 };
+
+ const handleCourseReorder = async (result) => {
+  if (!result.destination) return;
+
+  // Filter courses for the current level only
+  const levelCourses = courses
+    .filter(course => selectedLevel ? course.level_id === selectedLevel.id : true)
+    .sort((a, b) => a.order - b.order);
+
+  // Create a new array from the filtered courses
+  const reorderedCourses = Array.from(levelCourses);
+  const [movedItem] = reorderedCourses.splice(result.source.index, 1);
+  reorderedCourses.splice(result.destination.index, 0, movedItem);
+
+  // Update the order property for all courses
+  const updatedCourses = reorderedCourses.map((course, index) => ({
+    ...course,
+    order: index + 1,
+  }));
+
+  // Update the full courses list while preserving other levels' courses
+  const otherCourses = courses.filter(course => 
+    selectedLevel ? course.level_id !== selectedLevel.id : false
+  );
+
+  const newCourses = [...otherCourses, ...updatedCourses];
+  setCourses(newCourses);
+
+  try {
+
+    console.log("Sending reorder payload:", {
+  level_id: selectedLevel.id,
+  courses: updatedCourses
+});
+
+    await courseAPI.reorder({
+  level_id: selectedLevel.id,
+  courses: updatedCourses
+})
+    console.log("Course order updated successfully.");
+  } catch (err) {
+    console.error("Failed to reorder courses:", err);
+    // Revert if API call fails
+    setCourses(courses);
+  }
+};
+// reorder logic for the lessons
+ const handleLessonReorder = async (result) => {
+  if (!result.destination) return;
+
+  // Filter lessons for the current course only
+  const courseLessons = lessons
+    .filter(lesson => selectedCourse ? lesson.course_id === selectedCourse.id : true)
+    .sort((a, b) => a.order - b.order);
+
+  // Create a new array from the filtered lessons
+  const reorderedLessons = Array.from(courseLessons);
+  const [movedItem] = reorderedLessons.splice(result.source.index, 1);
+  reorderedLessons.splice(result.destination.index, 0, movedItem);
+
+  // Update the order property for all lessons
+  const updatedLessons = reorderedLessons.map((lesson, index) => ({
+    ...lesson,
+    order: index + 1,
+  }));
+
+  // Update the full lessons list while preserving other courses' lessons
+  const otherLessons = lessons.filter(lesson => 
+    selectedCourse ? lesson.course_id !== selectedCourse.id : false
+  );
+
+  const newLessons = [...otherLessons, ...updatedLessons];
+  setLessons(newLessons);
+
+  try {
+    await lessonAPI.reorder({
+      course_id: selectedCourse.id,
+      lessons: updatedLessons
+    });
+    console.log("Lesson order updated successfully.");
+  } catch (err) {
+    console.error("Failed to reorder lessons:", err);
+    // Revert if API call fails
+    setLessons(lessons);
+  }
+};
+
 
 const handleVideoSubmit = async (e) => {
   e.preventDefault();
@@ -270,6 +403,8 @@ const handleVideoSubmit = async (e) => {
 
 
 
+
+
 const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
     console.log("Course updated with duration:", courseDurationHours);
 
@@ -285,6 +420,7 @@ const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
     alert("Video upload failed or duration update failed. Please try again.");
   }
 };
+
 
 
 
@@ -662,201 +798,341 @@ const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
                 </motion.div>
             )}
 
-           {currentStep === 2 && (
-    <motion.div
-        key="step2"
-        initial={{ opacity: 0, x: 50 }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: -50 }}
-        className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
-    >
-        <div className="text-center mb-6">
-            <BookOpen className="h-12 w-12 text-green-600 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-800">Create Course</h2>
-            <p className="text-gray-600">
-                Adding course to: <span className="font-medium text-green-600">{selectedLevel?.name}</span>
-            </p>
+    {currentStep === 2 && (
+  <motion.div
+    key="step2"
+    initial={{ opacity: 0, x: 50 }}
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: -50 }}
+    className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
+  >
+    <DragDropContext onDragEnd={handleCourseReorder}>
+      <div className="text-center mb-6">
+        <BookOpen className="h-12 w-12 text-green-600 mx-auto mb-4" />
+        <h2 className="text-2xl font-bold text-gray-800">Create Course</h2>
+        <p className="text-gray-600">
+          Adding course to: <span className="font-medium text-green-600">{selectedLevel?.name}</span>
+        </p>
+      </div>
+
+      <form onSubmit={handleCourseSubmit} className="max-w-md mx-auto space-y-4">
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Existing Courses</label>
+          <Droppable droppableId="courses">
+            {(provided) => (
+              <div
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+                className="grid grid-cols-1 gap-2 mb-4"
+              >
+                {courses
+                  .filter(course => selectedLevel ? course.level_id === selectedLevel.id : true)
+                  .sort((a, b) => a.order - b.order)
+                  .map((course, index) => (
+                    <Draggable 
+                      key={course.id} 
+                      draggableId={course.id.toString()} 
+                      index={index}
+                    >
+                      {(provided, snapshot) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                            selectedCourse?.id === course.id
+                              ? "border-blue-500 bg-blue-100"
+                              : snapshot.isDragging
+                              ? "border-blue-300 bg-blue-50 shadow-lg"
+                              : "border-gray-200 hover:border-blue-300"
+                          }`}
+                          onClick={() => {
+                            setSelectedCourse(course);
+                            setCourseForm({
+                              title: course.title || "",
+                              description: course.description || "",
+                              level_id: course.level_id || selectedLevel?.id || ""
+                            });
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="text-lg font-semibold text-gray-800">{course.title}</h4>
+                              <p className="text-sm text-gray-600">
+                                Order: {course.order} • {course.duration} hours
+                              </p>
+                            </div>
+                            <div {...provided.dragHandleProps}>
+                              <GripVertical className="h-5 w-5 text-gray-400" />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </Draggable>
+                  ))}
+                {provided.placeholder}
+              </div>
+            )}
+          </Droppable>
         </div>
 
-        <form onSubmit={handleCourseSubmit} className="max-w-md mx-auto space-y-4">
-            <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Select Existing Course</label>
-                <select
-                   value={selectedCourse?.id?.toString() || ""}
-                    onChange={(e) => {
-                        const courseId = Number(e.target.value); // Convert to number
-                        if (courseId) {
-                            const selected = courses.find(course => course.id === courseId);
-                            if (selected) {
-                            setSelectedCourse(selected);
-                            setCourseForm({
-                                title: selected.title || "",
-                                description: selected.description || "",
-                                level_id: selected.level_id || selectedLevel?.id || ""
-                            });
-                            }
-                        } else {
-                            setSelectedCourse(null);
-                            setCourseForm({
-                            title: "",
-                            description: "",
-                            level_id: selectedLevel?.id || ""
-                            });
-                        }
-                        }}
-                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                >
-                    <option value="">-- Choose a course --</option>
-                    {courses
-                        .filter(course => selectedLevel ? course.level_id === selectedLevel.id : true)
-                        .map(course => (
-                            <option key={course.id} value={course.id}>
-                                {course.title} ({levels.find(l => l.id === course.level_id)?.name || 'No Level'})
-                            </option>
-                        ))}
-                </select>
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Select Existing Course</label>
+          <select
+            value={selectedCourse?.id?.toString() || ""}
+            onChange={(e) => {
+              const courseId = Number(e.target.value);
+              if (courseId) {
+                const selected = courses.find(course => course.id === courseId);
+                if (selected) {
+                  setSelectedCourse(selected);
+                  setCourseForm({
+                    title: selected.title || "",
+                    description: selected.description || "",
+                    level_id: selected.level_id || selectedLevel?.id || ""
+                  });
+                }
+              } else {
+                setSelectedCourse(null);
+                setCourseForm({
+                  title: "",
+                  description: "",
+                  level_id: selectedLevel?.id || ""
+                });
+              }
+            }}
+            className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+          >
+            <option value="">-- Choose a course --</option>
+            {courses
+              .filter(course => selectedLevel ? course.level_id === selectedLevel.id : true)
+              .map(course => (
+                <option key={course.id} value={course.id}>
+                  {course.title} ({levels.find(l => l.id === course.level_id)?.name || 'No Level'})
+                </option>
+              ))}
+          </select>
+        </div>
+
+        {selectedCourse && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCourse(null);
+              setCourseForm({
+                title: "",
+                description: "",
+                level_id: selectedLevel?.id || ""
+              });
+            }}
+            className="text-sm text-red-500 hover:underline mt-1"
+          >
+            Clear selection
+          </button>
+        )}
+
+        <input
+          type="text"
+          placeholder="Course title"
+          value={courseForm.title}
+          onChange={(e) => setCourseForm(prev => ({ ...prev, title: e.target.value }))}
+          disabled={!!selectedCourse}
+          className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
+            selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+          }`}
+          required
+        />
+
+        <textarea
+          placeholder="Course description"
+          value={courseForm.description}
+          onChange={(e) => setCourseForm(prev => ({ ...prev, description: e.target.value }))}
+          disabled={!!selectedCourse}
+          className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent h-24 resize-none ${
+            selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+          }`}
+          required
+        />
+
+        {selectedCourse && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Course Order</label>
+            <div className="p-4 border border-gray-200 rounded-lg bg-gray-100 text-gray-700">
+              {selectedCourse.order}
             </div>
+          </div>
+        )}
 
-            {selectedCourse && (
-                <button
-                    type="button"
-                    onClick={() => {
-                        setSelectedCourse(null);
-                        setCourseForm({
-                            title: "",
-                            description: "",
-                            level_id: selectedLevel?.id || ""
-                        });
-                    }}
-                    className="text-sm text-red-500 hover:underline mt-1"
-                >
-                    Clear selection
-                </button>
-            )}
-
-            <input
-                type="text"
-                placeholder="Course title"
-                value={courseForm.title}
-                onChange={(e) => setCourseForm(prev => ({ ...prev, title: e.target.value }))}
-                disabled={!!selectedCourse}
-                className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-                    selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
-                }`}
-                required
-            />
-
-            <textarea
-                placeholder="Course description"
-                value={courseForm.description}
-                onChange={(e) => setCourseForm(prev => ({ ...prev, description: e.target.value }))}
-                disabled={!!selectedCourse}
-                className={`w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent h-24 resize-none ${
-                    selectedCourse ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
-                }`}
-                required
-            />
-
-            <div className="flex space-x-4 pt-4">
-                <button
-                    type="button"
-                    onClick={goToPrevStep}
-                    className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
-                >
-                    <ChevronLeft className="h-4 w-4 inline mr-2" />
-                    Back
-                </button>
-                {selectedCourse ? (
-                    <button
-                        type="button"
-                        onClick={goToNextStep}
-                        className="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
-                    >
-                        Use Selected Course
-                        <ArrowRight className="h-4 w-4 inline ml-2" />
-                    </button>
-                ) : (
-                    <button
-                        type="submit"
-                        className="flex-1 bg-gradient-to-r from-green-600 to-emerald-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
-                    >
-                        Create Course
-                        <ArrowRight className="h-4 w-4 inline ml-2" />
-                    </button>
-                )}
-            </div>
-        </form>
-    </motion.div>
+        <div className="flex space-x-4 pt-4">
+          <button
+            type="button"
+            onClick={goToPrevStep}
+            className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+          >
+            <ChevronLeft className="h-4 w-4 inline mr-2" />
+            Back
+          </button>
+          {selectedCourse ? (
+            <button
+              type="button"
+              onClick={goToNextStep}
+              className="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
+            >
+              Use Selected Course
+              <ArrowRight className="h-4 w-4 inline ml-2" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="flex-1 bg-gradient-to-r from-green-600 to-emerald-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
+            >
+              Create Course
+              <ArrowRight className="h-4 w-4 inline ml-2" />
+            </button>
+          )}
+        </div>
+      </form>
+    </DragDropContext>
+  </motion.div>
 )}
 
-            {currentStep === 3 && (
-                <motion.div
-                key="step3"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
-                >
-                <div className="text-center mb-6">
-                    <GraduationCap className="h-12 w-12 text-purple-600 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-gray-800">Create Lesson</h2>
-                    <p className="text-gray-600">
-                    Adding lesson to: <span className="font-medium text-purple-600">{selectedCourse?.title}</span>
-                    </p>
-                </div>
+           {currentStep === 3 && (
+  <motion.div
+    key="step3"
+    initial={{ opacity: 0, x: 50 }}
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: -50 }}
+    className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
+  >
+    <DragDropContext onDragEnd={handleLessonReorder}>
+      <div className="text-center mb-6">
+        <GraduationCap className="h-12 w-12 text-purple-600 mx-auto mb-4" />
+        <h2 className="text-2xl font-bold text-gray-800">Create Lesson</h2>
+        <p className="text-gray-600">
+          Adding lesson to: <span className="font-medium text-purple-600">{selectedCourse?.title}</span>
+        </p>
+      </div>
 
-                <form onSubmit={handleLessonSubmit} className="max-w-md mx-auto space-y-4">
-                    <input
-                    type="text"
-                    placeholder="Lesson title"
-                    value={lessonForm.title}
-                    onChange={(e) => setLessonForm((prev) => ({ ...prev, title: e.target.value }))}
-                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                    required
-                    />
+      <form onSubmit={handleLessonSubmit} className="max-w-md mx-auto space-y-4">
+        {user?.role_id === 1 && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Assign Instructor to This Lesson
+            </label>
+            <select
+              value={lessonForm.user_id || ""}
+              onChange={(e) => setLessonForm((prev) => ({ ...prev, user_id: e.target.value }))}
+              className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              required
+            >
+              <option value="">-- Select Instructor --</option>
+              {instructors.map((instructor) => (
+                <option key={instructor.id} value={instructor.id}>
+                  {instructor.name} ({instructor.email})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
-                    <input
-                    type="url"
-                    placeholder="Lesson image URL (optional)"
-                    value={lessonForm.image_url}
-                    onChange={(e) => setLessonForm((prev) => ({ ...prev, image_url: e.target.value }))}
-                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                    />
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Lesson Order</label>
-                        <input
-                        type="number"
-                        value={lessonForm.order}
-                        onChange={(e) =>
-                            setLessonForm((prev) => ({ ...prev, order: Number.parseInt(e.target.value) || 1 }))
-                        }
-                        className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                        min="1"
-                        />
-                    </div>
-
-                    <div className="flex space-x-4 pt-4">
-                    <button
-                        type="button"
-                        onClick={goToPrevStep}
-                        className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Existing Lessons</label>
+          <Droppable droppableId="lessons">
+            {(provided) => (
+              <div
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+                className="grid grid-cols-1 gap-2 mb-4"
+              >
+                {lessons
+                  .filter(lesson => selectedCourse ? lesson.course_id === selectedCourse.id : true)
+                  .sort((a, b) => a.order - b.order)
+                  .map((lesson, index) => (
+                    <Draggable 
+                      key={lesson.id} 
+                      draggableId={lesson.id.toString()} 
+                      index={index}
                     >
-                        <ChevronLeft className="h-4 w-4 inline mr-2" />
-                        Back
-                    </button>
-                    <button
-                        type="submit"
-                        className="flex-1 bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
-                    >
-                        Create Lesson
-                        <ArrowRight className="h-4 w-4 inline ml-2" />
-                    </button>
-                    </div>
-                </form>
-                </motion.div>
+                      {(provided, snapshot) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                            selectedLesson?.id === lesson.id
+                              ? "border-purple-500 bg-purple-100"
+                              : snapshot.isDragging
+                              ? "border-purple-300 bg-purple-50 shadow-lg"
+                              : "border-gray-200 hover:border-purple-300"
+                          }`}
+                          onClick={() => setSelectedLesson(lesson)}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="text-lg font-semibold text-gray-800">{lesson.title}</h4>
+                              <p className="text-sm text-gray-600">
+                                Order: {lesson.order} • {lesson.duration_minutes} mins
+                              </p>
+                            </div>
+                            <div {...provided.dragHandleProps}>
+                              <GripVertical className="h-5 w-5 text-gray-400" />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </Draggable>
+                  ))}
+                {provided.placeholder}
+              </div>
             )}
+          </Droppable>
+        </div>
 
+        <input
+          type="text"
+          placeholder="Lesson title"
+          value={lessonForm.title}
+          onChange={(e) => setLessonForm((prev) => ({ ...prev, title: e.target.value }))}
+          className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+          required
+        />
+
+        <input
+          type="url"
+          placeholder="Lesson image URL (optional)"
+          value={lessonForm.image_url}
+          onChange={(e) => setLessonForm((prev) => ({ ...prev, image_url: e.target.value }))}
+          className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+        />
+
+        {selectedLesson && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Lesson Order</label>
+            <div className="p-4 border border-gray-200 rounded-lg bg-gray-100 text-gray-700">
+              {selectedLesson.order}
+            </div>
+          </div>
+        )}
+
+        <div className="flex space-x-4 pt-4">
+          <button
+            type="button"
+            onClick={goToPrevStep}
+            className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+          >
+            <ChevronLeft className="h-4 w-4 inline mr-2" />
+            Back
+          </button>
+          <button
+            type="submit"
+            className="flex-1 bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all"
+          >
+            Create Lesson
+            <ArrowRight className="h-4 w-4 inline ml-2" />
+          </button>
+        </div>
+      </form>
+    </DragDropContext>
+  </motion.div>
+)}
             {currentStep === 4 && (
                 <motion.div
                 key="step4"

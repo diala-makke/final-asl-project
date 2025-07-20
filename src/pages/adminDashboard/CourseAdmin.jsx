@@ -136,7 +136,7 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
   }
 
   const handleViewCourse = (courseId) => {
-    navigate(`/admin/course/${courseId}`)
+    navigate(`/admin/courses/${courseId}`);
   }
 
   const handleEditCourse = (courseId) => {

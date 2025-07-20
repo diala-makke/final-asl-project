@@ -31,8 +31,8 @@ const NavbarAdmin = () => {
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { name: "Users", href: "/admin/users", icon: Users },
     { name: "Courses", href: "/admin/courses", icon: BookOpen },
-    { name: "Detail Courses", href: "/admin/detail-courses", icon: BookOpen },
-    { name: "View Courses", href: "/admin/course-admin", icon: BookOpen },
+    // { name: "Detail Courses", href: "/admin/detail-courses", icon: BookOpen },
+    { name: "View/Edit Courses", href: "/admin/course-admin", icon: BookOpen },
     { name: "Exams", href: "/admin/exams-admin", icon: BookOpen },
     { name: "View Exams", href: "/admin/exams", icon: BookOpen },
     {
@@ -41,8 +41,8 @@ const NavbarAdmin = () => {
       icon: FileText,
     }, // New link
     { name: "Announcements", href: "/admin/announcements", icon: Megaphone },
-    { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-    { name: "Profile", href: "/admin/profile", icon: User },
+    // { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+    // { name: "Profile", href: "/admin/profile", icon: User },
   ];
 
   const isActive = (path) => location.pathname === path;

@@ -15,57 +15,60 @@ const LevelExam = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-   const init = async () => {
-  try {
-    setLoading(true);
+    const init = async () => {
+      try {
+        setLoading(true);
 
-    const progressRes = await videoAPI.getLevelProgress(levelId);
-    const isComplete = progressRes?.data?.is_complete;
+        const progressRes = await videoAPI.getLevelProgress(levelId);
+        const isComplete = progressRes?.data?.is_complete;
 
-    // MOCK for level 1
-    if (levelId === 1 && !isComplete) {
-      console.log("MOCK completion for level 1");
-      setExamId(5);
-      setLoading(false);
-      return;
-    }
+        // MOCK for level 1
+        if ((levelId === 1 || levelId === 2 )  && !isComplete) {
+          console.log("MOCK completion for level 1");
+          setExamId(9);
+          setLoading(false);
+          return;
+        }
 
-    if (!isComplete) {
-      setError("You must complete all courses in this level to unlock the exam.");
-      return;
-    }
+        if (!isComplete) {
+          setError(
+            "You must complete all courses in this level to unlock the exam."
+          );
+          return;
+        }
 
-    // Fetch the exam for this level
-    const examRes = await examAPI.getExamByLevel(levelId);
-    const exam = Array.isArray(examRes?.data) ? examRes.data[0] : examRes.data;
+        // Fetch the exam for this level
+        const examRes = await examAPI.getExamByLevel(levelId);
+        const exam = Array.isArray(examRes?.data)
+          ? examRes.data[0]
+          : examRes.data;
 
-    if (!exam || !exam.id) {
-      setError("No exam available for this level.");
-      return;
-    }
+        if (!exam || !exam.id) {
+          setError("No exam available for this level.");
+          return;
+        }
 
-    // Check if user already attempted the exam
-    const resultRes = await examAPI.getExamResult(exam.id);
-    const result = resultRes?.data;
+        // Check if user already attempted the exam
+        const resultRes = await examAPI.gradeStudent(exam.id, user.id);
+        const result = resultRes?.data;
 
-    if (result) {
-      if (result.score === 0) {
-        console.log("User scored 0 — retaking exam");
-        setExamId(exam.id);
-      } else {
-        setError("You have already completed this exam.");
+        if (result) {
+          if (result.score === 0) {
+            console.log("User scored 0 — retaking exam");
+            setExamId(exam.id);
+          } else {
+            setError("You have already completed this exam.");
+          }
+        } else {
+          setExamId(exam.id); // No attempt yet
+        }
+      } catch (err) {
+        console.error("Level exam init failed:", err);
+        setError("Failed to load level exam. Please try again.");
+      } finally {
+        setLoading(false);
       }
-    } else {
-      setExamId(exam.id); // No attempt yet
-    }
-  } catch (err) {
-    console.error("Level exam init failed:", err);
-    setError("Failed to load level exam. Please try again.");
-  } finally {
-    setLoading(false);
-  }
-};
-
+    };
 
     if (levelId) init();
   }, [levelId, user?.id]);
@@ -101,7 +104,9 @@ const LevelExam = () => {
   if (!examId) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center text-gray-600">No exam available for this level.</div>
+        <div className="text-center text-gray-600">
+          No exam available for this level.
+        </div>
       </div>
     );
   }

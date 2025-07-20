@@ -8,6 +8,7 @@ const CourseDetailStudent = () => {
   const { courseId, levelId } = useParams()
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
+  
 
   useEffect(() => {
     const fetchCourseDetails = async () => {

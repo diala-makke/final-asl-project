@@ -66,7 +66,7 @@ import ExamGradesInstructor from "./pages/instructorDashboard/ExamGradesInstruct
 import ExamSubmissionsAdmin from "./pages/adminDashboard/ExamSubmissionsAdmin";
 import PaymentSuccess from "./components/common/PaymentSuccess";
 import PaymentFailed from "./components/common/PaymenFailed";
-
+import LessonDetailAdmin from "./pages/adminDashboard/LessonDetailAdmin";
 
 
 
@@ -140,8 +140,7 @@ const AppContent = () => {
           <Route path="/admin/users" element={<ProtectedRoutes allowedRoles={["admin"]}><UsersAdmin /></ProtectedRoutes>} />
           <Route path="/admin/courses" element={<ProtectedRoutes allowedRoles={["admin"]}><CourseBuilderAdmin /></ProtectedRoutes>} />
           <Route path="/admin/announcements" element={<ProtectedRoutes allowedRoles={["admin"]}><AnnouncementsAdmin /></ProtectedRoutes>} />
-          <Route path="/admin/detail-courses" element={<ProtectedRoutes allowedRoles={["admin"]}><CourseDetailAdmin /></ProtectedRoutes>} />
-          <Route path="/admin/course-admin" element={<ProtectedRoutes allowedRoles={["admin"]}><CoursesAdmin /></ProtectedRoutes>} />
+          <Route path="/admin/courses/:courseId" element={<ProtectedRoutes allowedRoles={["admin"]}><CourseDetailAdmin /></ProtectedRoutes>} />          <Route path="/admin/course-admin" element={<ProtectedRoutes allowedRoles={["admin"]}><CoursesAdmin /></ProtectedRoutes>} />
           <Route path="/admin/exams-admin" element={<ProtectedRoutes allowedRoles={["admin"]}><ExamBuilderAdmin role="admin" /></ProtectedRoutes>} />
           <Route path="/admin/exams" element={<ProtectedRoutes allowedRoles={["admin"]}><ExamsAdmin /></ProtectedRoutes>} />
           <Route
@@ -152,8 +151,24 @@ const AppContent = () => {
               </ProtectedRoutes>
             }
           />
+            <Route 
+            path="/admin/courses/:courseId/lessons/:lessonId/video/:videoId" 
+            element={
+              <ProtectedRoutes allowedRoles={["admin"]}>
+                <LessonDetailAdmin />
+              </ProtectedRoutes>
+            }
+          />
 
-
+          {/* WHEN THERE IS NO VIDEO / VIDEO IS MISSING  */}
+          <Route 
+            path="/admin/courses/:courseId/lessons/:lessonId" 
+            element={
+              <ProtectedRoutes allowedRoles={["admin"]}>
+                <LessonDetailAdmin />
+              </ProtectedRoutes>
+            }
+          />
           {/* Instructor */}
           <Route path="/instructor/dashboard" element={<ProtectedRoutes allowedRoles={["instructor"]}><DashboardInstructor /></ProtectedRoutes>} />
           <Route path="/instructor/announcements" element={<ProtectedRoutes allowedRoles={["instructor"]}><AnnouncementInstructor /></ProtectedRoutes>} />
