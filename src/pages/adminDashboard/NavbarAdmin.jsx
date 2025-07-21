@@ -39,7 +39,8 @@ const NavbarAdmin = () => {
       name: "Exam Submissions",
       href: "/admin/exam-submissions",
       icon: FileText,
-    }, // New link
+    }, 
+    { name: "Ratings", href: "/admin/ratings", icon: BarChart3 },
     { name: "Announcements", href: "/admin/announcements", icon: Megaphone },
     // { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
     // { name: "Profile", href: "/admin/profile", icon: User },

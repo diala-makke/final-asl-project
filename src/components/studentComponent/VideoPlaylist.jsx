@@ -2,8 +2,8 @@
 import { Play, CheckCircle, Lock, Clock, FileText, HelpCircle } from "lucide-react";
 import { videoAPI } from "../../api";
 
-const VideoPlaylist = forwardRef((props, ref) => {
-  const { lessonId, onVideoSelect, currentVideo } = props;
+const VideoPlaylist = forwardRef((props, ref, ) => {
+  const { lessonId, onVideoSelect, currentVideo, isAdmin  } = props;
     const [videos, setVideos] = useState([])
     const [loading, setLoading] = useState(true)
     const [progress, setProgress] = useState({ completed_videos: 0, total_videos: 0 })
@@ -155,30 +155,34 @@ const VideoPlaylist = forwardRef((props, ref) => {
           <h3 className="text-lg font-semibold text-gray-900">Lesson Videos</h3>
 
           {/* Progress bar */}
-          <div className="mt-2">
-            <div className="flex justify-between text-sm text-gray-600 mb-1">
-              <span>
-                {progress.completed_videos} of {progress.total_videos} videos completed
-              </span>
-              <span>
-                {progress.total_videos > 0
-                  ? `${Math.round((progress.completed_videos / progress.total_videos) * 100)}%`
-                  : '0%'}
-              </span>
-            </div>
-            <div className="w-full bg-gray-200 h-2 rounded-full">
-              <div
-                className="bg-orange-500 h-2 rounded-full transition-all"
-                style={{
-                  width: `${
-                    progress.total_videos > 0
-                      ? (progress.completed_videos / progress.total_videos) * 100
-                      : 0
-                  }%`,
-                }}
-              ></div>
-            </div>
-          </div>
+                    
+            {!isAdmin && (
+              <div className="mt-2">
+                <div className="flex justify-between text-sm text-gray-600 mb-1">
+                  <span>
+                    {progress.completed_videos} of {progress.total_videos} videos completed
+                  </span>
+                  <span>
+                    {progress.total_videos > 0
+                      ? `${Math.round((progress.completed_videos / progress.total_videos) * 100)}%`
+                      : '0%'}
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 h-2 rounded-full">
+                  <div
+                    className="bg-orange-500 h-2 rounded-full transition-all"
+                    style={{
+                      width: `${
+                        progress.total_videos > 0
+                          ? (progress.completed_videos / progress.total_videos) * 100
+                          : 0
+                      }%`,
+                    }}
+                  ></div>
+                </div>
+              </div>
+            )}
+
 
           <p className="text-sm text-gray-600 mt-1">{videos.length} videos</p>
         </div>
@@ -197,8 +201,10 @@ const VideoPlaylist = forwardRef((props, ref) => {
               >
                 <div className="flex items-center space-x-3 flex-1">
                   {/* Checkbox */}
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-500 w-6">{index + 1}</span>
+                 
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-gray-500 w-6">{index + 1}</span>
+                  {!isAdmin && (
                     <button
                       onClick={() => toggleVideoCompletion(video.id)}
                       className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
@@ -209,8 +215,10 @@ const VideoPlaylist = forwardRef((props, ref) => {
                     >
                       {isCompleted && <CheckCircle className="w-3 h-3" />}
                     </button>
-                  </div>
+                  )}
+                </div>
 
+                
                   {/* Icon */}
                   <div className={`${getVideoTypeColor(video.type)}`}>
                     {getVideoIcon(video.type)}

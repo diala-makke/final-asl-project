@@ -1,7 +1,4 @@
-
-
 import { useState, useEffect } from "react"
- // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from "framer-motion"
 import { useNavigate } from "react-router-dom"
 import {
@@ -22,8 +19,7 @@ import {
   Video,
 } from "lucide-react"
 import NavbarAdmin from "./NavbarAdmin"
-import { courseAPI , levelAPI} from "../../api"
-
+import { courseAPI, levelAPI , lessonAPI} from "../../api"
 
 const CoursesAdmin = () => {
   const navigate = useNavigate()
@@ -40,70 +36,99 @@ const CoursesAdmin = () => {
     totalStudents: 0,
   })
 
-const getLevelById = (levelId) => levels.find((level) => level.id === levelId);
+  // Utility function to format duration
+const formatDuration = (minutes) => {
+  if (!minutes || isNaN(minutes)) return "0 min"
+  const hrs = Math.floor(minutes / 60)
+  const mins = minutes % 60
+  if (hrs > 0 && mins > 0) return `${hrs}h ${mins}min`
+  if (hrs > 0) return `${hrs}h`
+  return `${mins}min`
+}
 
-const isCourseInPaidLevel = (course) => {
-  const level = getLevelById(course.level_id);
-  return level?.is_paid;
-};
+  const getLevelById = (levelId) => levels.find((level) => level.id === levelId)
 
-const getLevelPrice = (course) => {
-  const level = getLevelById(course.level_id);
-  return level?.price || 0;
-};
+  const isCourseInPaidLevel = (course) => {
+    const level = getLevelById(course.level_id)
+    return level?.is_paid
+  }
 
-const getLevelName = (levelId) => {
-  const level = getLevelById(levelId);
-  return level?.name || "Unknown";
-};
+  const getLevelPrice = (course) => {
+    const level = getLevelById(course.level_id)
+    return level?.price || 0
+  }
 
+  const getLevelName = (levelId) => {
+    const level = getLevelById(levelId)
+    return level?.name || "Unknown"
+  }
 
-  // Mock data - replace with actual API calls
 useEffect(() => {
   const fetchData = async () => {
     try {
       const [coursesRes, levelsRes] = await Promise.all([
         courseAPI.getAll(),
-        levelAPI.getAll()
-      ]);
+        levelAPI.getAll(),
+      ])
 
-      const fetchedCourses = coursesRes.data;
-      const fetchedLevels = levelsRes.data;
-console.log("Levels fetched:", fetchedLevels);
-console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevelById(c.level_id)));
+      const fetchedCourses = coursesRes.data
+      const fetchedLevels = levelsRes.data
 
-      setCourses(fetchedCourses);
-      setLevels(fetchedLevels);
+      // Fetch lessons per course using lessonAPI
+      const coursesWithLessonCounts = await Promise.all(
+        fetchedCourses.map(async (course) => {
+          try {
+            const lessonRes = await lessonAPI.getByCourse(course.id)
+            const lessons = Array.isArray(lessonRes.data) ? lessonRes.data : []
 
-      // Calculate stats correctly based on level
-      const freeCourses = fetchedCourses.filter((course) => {
-        const level = fetchedLevels.find((l) => l.id === course.level_id);
-        return level && !level.is_paid;
-      }).length;
+            // Compute total duration (in minutes) from lessons
+            const totalDuration = lessons.reduce((sum, lesson) => {
+              return sum + (lesson.duration_minutes || 0)
+            }, 0)
 
-      const paidCourses = fetchedCourses.filter((course) => {
-        const level = fetchedLevels.find((l) => l.id === course.level_id);
-        return level && level.is_paid;
-      }).length;
+            return {
+              ...course,
+              lessonCount: lessons.length,
+              duration: totalDuration
+            }
+          } catch (error) {
+            console.error(`Error fetching lessons for course ${course.id}:`, error)
+            return {
+              ...course,
+              lessonCount: 0,
+              duration: 0
+            }
+          }
+        })
+      )
 
-      const totalStudents = fetchedCourses.reduce((sum, course) => sum + (course.students || 0), 0);
+      setCourses(coursesWithLessonCounts)
+      setLevels(fetchedLevels)
+
+      // Optionally calculate stats (if used)
+      const totalCourses = coursesWithLessonCounts.length
+      const freeCourses = coursesWithLessonCounts.filter(course => {
+        const level = fetchedLevels.find(l => l.id === course.level_id)
+        return level && !level.is_paid
+      }).length
+      const paidCourses = totalCourses - freeCourses
+
+      const totalStudents = coursesWithLessonCounts.reduce((sum, course) => sum + (course.students || 0), 0)
 
       setStats({
-        totalCourses: fetchedCourses.length,
+        totalCourses,
         freeCourses,
         paidCourses,
         totalStudents,
-      });
+      })
 
     } catch (err) {
-      console.error("Failed to fetch data:", err);
+      console.error("Failed to fetch data:", err)
     }
-  };
+  }
 
-  fetchData();
-}, []);
-
-
+  fetchData()
+}, [])
 
   // Filter and search courses
   const filteredCourses = courses.filter((course) => {
@@ -136,7 +161,7 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
   }
 
   const handleViewCourse = (courseId) => {
-    navigate(`/admin/courses/${courseId}`);
+    navigate(`/admin/courses/${courseId}`)
   }
 
   const handleEditCourse = (courseId) => {
@@ -146,7 +171,6 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
   const handleDeleteCourse = async (courseId) => {
     if (window.confirm("Are you sure you want to delete this course?")) {
       try {
-        // Simulate API call
         await new Promise((resolve) => setTimeout(resolve, 500))
         setCourses(courses.filter((course) => course.id !== courseId))
       } catch (err) {
@@ -154,8 +178,6 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
       }
     }
   }
-
-
 
   const getLevelColor = (levelId) => {
     const colors = {
@@ -165,12 +187,6 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
       4: "bg-red-100 text-red-800 border-red-200",
     }
     return colors[levelId] || "bg-gray-100 text-gray-800 border-gray-200"
-  }
-
-  const getStatusColor = (status) => {
-    return status === "published"
-      ? "bg-green-100 text-green-800 border-green-200"
-      : "bg-yellow-100 text-yellow-800 border-yellow-200"
   }
 
   const statCards = [
@@ -195,18 +211,17 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
       color: "from-purple-500 to-purple-600",
       bgColor: "from-purple-50 to-purple-100",
     },
-    {
-      title: "Total Students",
-      value: stats.totalStudents.toLocaleString(),
-      icon: Users,
-      color: "from-orange-500 to-orange-600",
-      bgColor: "from-orange-50 to-orange-100",
-    },
+    // {
+    //   title: "Total Students",
+    //   value: stats.totalStudents.toLocaleString(),
+    //   icon: Users,
+    //   color: "from-orange-500 to-orange-600",
+    //   bgColor: "from-orange-50 to-orange-100",
+    // },
   ]
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
-
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           {/* Page Header */}
@@ -272,7 +287,7 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
                     className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
                   >
                     <option value="">All Levels</option>
-                  {levels.map((level, index) => (
+                    {levels.map((level, index) => (
                       <option key={level?.id || `level-${index}`} value={level.id}>
                         {level.name}
                       </option>
@@ -320,51 +335,37 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium border ${getLevelColor(course.level_id)}`}
                       >
-                       Level {getLevelName(course.level_id)}
+                        Level {getLevelName(course.level_id)}
                       </span>
-                      {/* <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(course.status)}`}
-                      >
-                        {course.status}
-                      </span> */}
                     </div>
-                <div className="absolute top-4 right-4">
-                    {isCourseInPaidLevel(course) ? (
-                      <span className="bg-purple-600 text-white px-2 py-1 rounded-full text-xs font-medium">
-                       In Paid level :(${getLevelPrice(course)})
-                      </span>
-                    ) : (
-                      <span className="bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-medium">
-                       In Free level
-                      </span>
-                    )}
-                  </div>
+                    <div className="absolute top-4 right-4">
+                      {isCourseInPaidLevel(course) ? (
+                        <span className="bg-purple-600 text-white px-2 py-1 rounded-full text-xs font-medium">
+                          In Paid level :(${getLevelPrice(course)})
+                        </span>
+                      ) : (
+                        <span className="bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+                          In Free level
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Course Content */}
                   <div className="p-6">
                     <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-2">{course.title}</h3>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{course.description}</p>
-                    {/* <p className="text-sm text-purple-600 font-medium mb-4">by {course.instructor}</p> */}
 
-                    {/* Course Stats */}
+                    {/* Course Stats - Updated with proper duration and lessons display */}
                     <div className="grid grid-cols-2 gap-4 mb-4 text-xs text-gray-500">
                       <div className="flex items-center">
                         <Clock className="h-3 w-3 mr-1" />
-                        {course.duration}
+                        {formatDuration(course.duration)}
                       </div>
-                      <div className="flex items-center">
-                        <Video className="h-3 w-3 mr-1" />
-                        {course.videos} videos
-                      </div>
-                      <div className="flex items-center">
-                        <Users className="h-3 w-3 mr-1" />
-                        {course.students} students
-                      </div>
-                      <div className="flex items-center">
-                        <Star className="h-3 w-3 mr-1 text-yellow-400" />
-                        {course.rating}
-                      </div>
+                        <div className="flex items-center">
+                          <BookOpen className="h-3 w-3 mr-1" />
+                          {course.lessonCount || course.lessons?.length || 0} {course.lessonCount === 1 ? "lesson" : "lessons"}
+                        </div>
                     </div>
 
                     {/* Action Buttons */}
@@ -373,20 +374,12 @@ console.log("Courses with invalid levels:", fetchedCourses.filter(c => !getLevel
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => handleViewCourse(course.id)}
-                        className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white py-2 px-3 rounded-lg text-sm font-medium hover:shadow-lg transition-all flex items-center justify-center"
+                        className="flex-1 bg-gradient-to-r from-blue-500 to-green-500 text-white py-2 px-3 rounded-lg text-sm font-medium hover:shadow-lg transition-all flex items-center justify-center"
                       >
                         <Eye className="h-4 w-4 mr-1" />
-                        View
+                        View / edit
                       </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleEditCourse(course.id)}
-                        className="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-2 px-3 rounded-lg text-sm font-medium hover:shadow-lg transition-all flex items-center justify-center"
-                      >
-                        <Edit className="h-4 w-4 mr-1" />
-                        Edit
-                      </motion.button>
+
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}

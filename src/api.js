@@ -56,7 +56,8 @@
     // USER APIS
 
     export const userAPI = {
-
+getPurchasedLevels: (userId) => 
+    api.get(`api/users/${userId}/purchased-levels`),
       createUser: (data) => api.post("api/users", data),
 
       create: (data) => {
@@ -92,6 +93,7 @@
     };
     // LEVEL APIS
     export const levelAPI = {
+      create: (data) => api.post("api/levels", data), 
       getAll: () => api.get("api/levels"),
       getLevelProgress: (levelId) => api.get(`/api/levels/${levelId}/progress`),
       getById: (id) => api.get(`api/levels/${id}`),
@@ -110,6 +112,8 @@
       markCompleted: (courseId) => api.post(`api/courses/${courseId}/completed`),
       reorder: (data) => api.put("api/courses/reorder", data),
 
+
+
     };
 
     // LESSON API
@@ -126,6 +130,8 @@
       delete: (id) => api.delete(`api/lessons/${id}`),
       getVideos: (lessonId) => api.get(`api/lessons/${lessonId}/videos`),
       reorder: (lessons) => api.put("api/lessons/reorder", { lessons }),
+       getByUser: (userId) => api.get(`api/users/${userId}/lessons`)
+
 
     };
 
@@ -295,6 +301,8 @@ create: (data) => {
       getAllForUser: (userId) => api.get(`api/certificates/user/${userId}`),
       deleteCertificate: (userId, levelId) =>
         api.delete(`api/certificates/user/${userId}/level/${levelId}`),
+
+
     };
 
     // RATING API
@@ -310,6 +318,8 @@ create: (data) => {
 
       // Delete the user's rating
       deleteRating: (id) => api.delete(`api/rate/${id}`),
+        getAllRatings: () => api.get("api/admin/ratings"),
+
     };
 
     // PAYMENT API

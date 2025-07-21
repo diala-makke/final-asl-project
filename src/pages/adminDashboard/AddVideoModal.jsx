@@ -104,7 +104,6 @@ const AddVideoModal = ({ lessonId, onClose, onVideoAdded }) => {
     WebkitBackdropFilter: "blur(6px)"
   }}
 >
-
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex justify-between items-center mb-4">

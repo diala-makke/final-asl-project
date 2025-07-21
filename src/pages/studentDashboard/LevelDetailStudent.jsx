@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useParams, Link, useNavigate } from "react-router-dom"
-import { motion } from "framer-motion"
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   BookOpen,
@@ -15,53 +15,55 @@ import {
   ArrowRight,
   Award,
   TrendingUp,
-} from "lucide-react"
-import { levelAPI, courseAPI, videoAPI } from "../../api"
+} from "lucide-react";
+import { levelAPI, courseAPI, videoAPI } from "../../api";
 
 const LevelDetailStudent = () => {
-  const { levelId } = useParams()
-  const navigate = useNavigate()
-  const [level, setLevel] = useState(null)
-  const [courses, setCourses] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [userProgress, setUserProgress] = useState({
-    completedCourses: [],
-    currentCourse: null,
-    totalXP: 0,
-  })
+  const { levelId } = useParams();
+  const [level, setLevel] = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchLevelAndCourseData = async () => {
-      setLoading(true)
+      setLoading(true);
       try {
         // Fetch level info
-        const levelResponse = await levelAPI.getById(levelId)
+        const levelResponse = await levelAPI.getById(levelId);
+
         if (levelResponse.data) {
           setLevel({
             id: levelResponse.data.id,
             title: levelResponse.data.name,
-            description: levelResponse.data.description || "Explore this exciting level!",
+            description:
+              levelResponse.data.description || "Explore this exciting level!",
             emoji: levelResponse.data.emoji || "✨",
             is_paid: levelResponse.data.is_paid,
             price: levelResponse.data.price,
-          })
+          });
         }
 
         // Fetch courses related to level
-        const coursesResponse = await courseAPI.getCoursesByLevel(levelId)
-        const fetchedCourses = coursesResponse.data || []
+        const coursesResponse = await courseAPI.getCoursesByLevel(levelId);
+        const fetchedCourses = coursesResponse.data || [];
 
-        const courseIds = fetchedCourses.map((c) => c.id)
-        const progressResponse = await videoAPI.getBatchCourseProgress(courseIds)
-        const progressMap = progressResponse.data || {}
+        const courseIds = fetchedCourses.map((c) => c.id);
+        const progressResponse = await videoAPI.getBatchCourseProgress(
+          courseIds
+        );
+        const progressMap = progressResponse.data || {};
 
         const augmentedCourses = fetchedCourses.map((course) => {
-          const progress = progressMap[course.id] || {}
-          const hasContent = (progress.total_lessons || 0) > 0
-          const isCompleted = hasContent ? (progress.is_complete || false) : false
-          
+          const progress = progressMap[course.id] || {};
+          const hasContent = (progress.total_lessons || 0) > 0;
+          const isCompleted = hasContent
+            ? progress.is_complete || false
+            : false;
+
           return {
-            ...course,
+            id: course.id,
+            title: course.title,
+            description: course.description,
             duration: `${course.duration || 10} min`,
             emoji: "📘",
             isCompleted,
@@ -70,51 +72,26 @@ const LevelDetailStudent = () => {
             chapters: progress.total_lessons || 0,
             hasContent,
             xpReward: course.xp_reward || 0,
-            difficulty: course.difficulty || "Medium"
-          }
-        })
+            difficulty: course.difficulty || "Medium",
+          };
+        });
 
-        const firstUnlocked = augmentedCourses.find((course) => course.isUnlocked)
-        
-        const completedIds = augmentedCourses
-          .filter((c) => c.isCompleted)
-          .map((c) => c.id)
-
-        setUserProgress((prev) => ({
-          ...prev,
-          completedCourses: completedIds,
-          currentCourse: firstUnlocked?.id || null,
-        }))
-
-        setCourses(augmentedCourses)
+        setCourses(augmentedCourses);
       } catch (error) {
-        console.error("Failed to fetch level or course data:", error)
-        setLevel(null)
-        setCourses([])
+        console.error("Failed to fetch level or course data:", error);
+        setLevel(null);
+        setCourses([]);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    fetchLevelAndCourseData()
-  }, [levelId])
-
-  const getDifficultyColor = (difficulty) => {
-    switch (difficulty) {
-      case "Easy":
-        return "text-green-600 bg-green-100"
-      case "Medium":
-        return "text-yellow-600 bg-yellow-100"
-      case "Hard":
-        return "text-red-600 bg-red-100"
-      default:
-        return "text-gray-600 bg-gray-100"
-    }
-  }
+    fetchLevelAndCourseData();
+  }, [levelId]);
 
   const getProgressPercentage = (completed, total) => {
-    return total > 0 ? Math.round((completed / total) * 100) : 0
-  }
+    return total > 0 ? Math.round((completed / total) * 100) : 0;
+  };
 
   if (loading) {
     return (
@@ -131,14 +108,16 @@ const LevelDetailStudent = () => {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   if (!level) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50 pt-20 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800 mb-4">Level not found</h1>
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">
+            Level not found
+          </h1>
           <Link
             to="/student/levels"
             className="text-purple-600 hover:text-purple-700 font-medium flex items-center justify-center space-x-2"
@@ -148,17 +127,28 @@ const LevelDetailStudent = () => {
           </Link>
         </div>
       </div>
-    )
+    );
   }
 
   // Only count courses with content for progress calculation
-  const coursesWithContent = courses.filter(course => course.hasContent)
-  const completedCoursesCount = coursesWithContent.filter((course) => course.isCompleted).length
-  const levelProgress = getProgressPercentage(completedCoursesCount, coursesWithContent.length)
+  const coursesWithContent = courses.filter((course) => course.hasContent);
+  const completedCoursesCount = coursesWithContent.filter(
+    (course) => course.isCompleted
+  ).length;
+  const levelProgress = getProgressPercentage(
+    completedCoursesCount,
+    coursesWithContent.length
+  );
 
   // Calculate total estimated hours and XP from the displayed courses
-  const totalEstimatedHours = courses.reduce((sum, course) => sum + (Number.parseInt(course.duration) || 0, 0))
-  const totalXPReward = courses.reduce((sum, course) => sum + (course.xpReward || 0), 0)
+  const totalEstimatedHours = courses.reduce(
+    (sum, course) => sum + (parseInt(course.duration) || 0),
+    0
+  );
+  const totalXPReward = courses.reduce(
+    (sum, course) => sum + (course.xpReward || 0),
+    0
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50 pt-20">
@@ -170,7 +160,10 @@ const LevelDetailStudent = () => {
           transition={{ duration: 0.5 }}
           className="flex items-center space-x-2 text-sm text-gray-600 mb-8"
         >
-          <Link to="/student/levels" className="hover:text-purple-600 transition-colors">
+          <Link
+            to="/student/levels"
+            className="hover:text-purple-600 transition-colors"
+          >
             Levels
           </Link>
           <span>/</span>
@@ -205,7 +198,7 @@ const LevelDetailStudent = () => {
                     <Star className="h-4 w-4" />
                     <span>{totalXPReward} XP Total</span>
                   </div>
-                  {level.is_paid === 1 && (
+                  {level.is_paid && (
                     <div className="flex items-center space-x-2">
                       <span className="text-sm font-medium px-2 py-1 rounded-full bg-white bg-opacity-30">
                         ${level.price}
@@ -226,7 +219,8 @@ const LevelDetailStudent = () => {
                 ></div>
               </div>
               <div className="text-xs opacity-80 mt-2">
-                {completedCoursesCount} of {coursesWithContent.length} course{coursesWithContent.length !== 1 ? "s" : ""}
+                {completedCoursesCount} of {coursesWithContent.length} course
+                {coursesWithContent.length !== 1 ? "s" : ""}
               </div>
             </div>
           </div>
@@ -245,7 +239,9 @@ const LevelDetailStudent = () => {
                 <CheckCircle className="h-6 w-6 text-green-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-800">{completedCoursesCount}</p>
+                <p className="text-2xl font-bold text-gray-800">
+                  {completedCoursesCount}
+                </p>
                 <p className="text-sm text-gray-600">Completed</p>
               </div>
             </div>
@@ -286,7 +282,11 @@ const LevelDetailStudent = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">
-                  {courses.reduce((sum, course) => sum + (course.isCompleted ? course.xpReward : 0), 0)}
+                  {courses.reduce(
+                    (sum, course) =>
+                      sum + (course.isCompleted ? course.xpReward : 0),
+                    0
+                  )}
                 </p>
                 <p className="text-sm text-gray-600">XP Earned</p>
               </div>
@@ -302,8 +302,10 @@ const LevelDetailStudent = () => {
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {courses.map((course, index) => {
-            const progressPercentage = getProgressPercentage(course.completedChapters, course.chapters)
-            const isCurrentCourse = course.id === userProgress.currentCourse
+            const progressPercentage = getProgressPercentage(
+              course.completedChapters,
+              course.chapters
+            );
 
             return (
               <motion.div
@@ -311,29 +313,26 @@ const LevelDetailStudent = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 * index }}
-                className={`relative group ${course.isUnlocked ? "cursor-pointer" : "cursor-not-allowed"}`}
+                className={`relative group ${
+                  course.isUnlocked ? "cursor-pointer" : "cursor-not-allowed"
+                }`}
               >
                 <div
                   className={`relative bg-white rounded-2xl p-6 shadow-lg border-2 transition-all duration-300 h-full ${
                     course.isUnlocked
                       ? "border-purple-100 hover:border-purple-300 hover:shadow-xl hover:-translate-y-1"
                       : "border-gray-200 opacity-60"
-                  } ${isCurrentCourse ? "ring-2 ring-purple-400 ring-opacity-50" : ""}`}
+                  } `}
                 >
                   {/* Lock Overlay for Locked Courses */}
                   {!course.isUnlocked && (
                     <div className="absolute inset-0 bg-gray-50 bg-opacity-90 rounded-2xl flex items-center justify-center z-10">
                       <div className="text-center">
                         <Lock className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-gray-500 text-sm font-medium">Complete previous courses</p>
+                        <p className="text-gray-500 text-sm font-medium">
+                          Complete previous courses
+                        </p>
                       </div>
-                    </div>
-                  )}
-
-                  {/* Current Course Badge */}
-                  {isCurrentCourse && (
-                    <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
-                      CURRENT
                     </div>
                   )}
 
@@ -347,15 +346,23 @@ const LevelDetailStudent = () => {
                   {/* Course Content */}
                   <div className="text-center mb-4">
                     <div className="text-4xl mb-3">{course.emoji}</div>
-                    <h3 className="text-xl font-bold text-gray-800 mb-2">{course.title}</h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">{course.description}</p>
+                    <h3 className="text-xl font-bold text-gray-800 mb-2">
+                      {course.title}
+                    </h3>
+                    <p className="text-gray-600 text-sm leading-relaxed">
+                      {course.description}
+                    </p>
                   </div>
 
                   {/* Progress Bar - Always show */}
                   <div className="mb-4">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-medium text-gray-700">Progress</span>
-                      <span className="text-sm font-bold text-purple-600">{progressPercentage}%</span>
+                      <span className="text-sm font-medium text-gray-700">
+                        Progress
+                      </span>
+                      <span className="text-sm font-bold text-purple-600">
+                        {progressPercentage}%
+                      </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
@@ -375,7 +382,9 @@ const LevelDetailStudent = () => {
                         <BookOpen className="h-4 w-4 text-gray-500" />
                         <span className="text-sm text-gray-600">Chapters</span>
                       </div>
-                      <span className="text-sm font-medium text-gray-800">{course.chapters}</span>
+                      <span className="text-sm font-medium text-gray-800">
+                        {course.chapters}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between">
@@ -383,41 +392,30 @@ const LevelDetailStudent = () => {
                         <Clock className="h-4 w-4 text-gray-500" />
                         <span className="text-sm text-gray-600">Duration</span>
                       </div>
-                      <span className="text-sm font-medium text-gray-800">{course.duration}</span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <TrendingUp className="h-4 w-4 text-gray-500" />
-                        <span className="text-sm text-gray-600">Difficulty</span>
-                      </div>
-                      <span
-                        className={`text-xs font-medium px-2 py-1 rounded-full ${getDifficultyColor(course.difficulty)}`}
-                      >
-                        {course.difficulty}
+                      <span className="text-sm font-medium text-gray-800">
+                        {course.duration}
                       </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <Star className="h-4 w-4 text-gray-500" />
-                        <span className="text-sm text-gray-600">XP Reward</span>
-                      </div>
-                      <span className="text-sm font-medium text-gray-800">{course.xpReward} XP</span>
                     </div>
                   </div>
 
                   {/* Action Button */}
                   {course.isUnlocked ? (
                     <Link
-                      to={course.hasContent ? `/student/levels/${levelId}/courses/${course.id}` : '#'}
+                      to={
+                        course.hasContent
+                          ? `/student/levels/${levelId}/courses/${course.id}`
+                          : "#"
+                      }
                       className={`w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-700 hover:to-pink-600 transition-all duration-300 flex items-center justify-center space-x-2 ${
-                        !course.hasContent ? 'opacity-75' : ''
+                        !course.hasContent ? "opacity-75" : ""
                       }`}
                     >
                       <span>
-                        {course.isCompleted ? "Review Course" : 
-                         progressPercentage > 0 ? "Continue" : "Start Course"}
+                        {course.isCompleted
+                          ? "Review Course"
+                          : progressPercentage > 0
+                          ? "Continue"
+                          : "Start Course"}
                       </span>
                       <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Link>
@@ -432,7 +430,7 @@ const LevelDetailStudent = () => {
                   )}
                 </div>
               </motion.div>
-            )
+            );
           })}
         </motion.div>
 
@@ -447,7 +445,8 @@ const LevelDetailStudent = () => {
             <Award className="h-16 w-16 mx-auto mb-4" />
             <h2 className="text-3xl font-bold mb-4">🎉 Level Completed!</h2>
             <p className="text-lg opacity-90 mb-6">
-              Congratulations! You've mastered the {level.title} level. Ready for the next challenge?
+              Congratulations! You've mastered the {level.title} level. Ready
+              for the next challenge?
             </p>
             <Link
               to="/student/levels"
@@ -476,7 +475,7 @@ const LevelDetailStudent = () => {
         </motion.div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default LevelDetailStudent
+export default LevelDetailStudent;

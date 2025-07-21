@@ -1,4 +1,3 @@
-"use client"
 
 import { useState, useEffect, useRef } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
@@ -498,13 +497,13 @@ if (videoPlaylistRef.current?.refreshAll) {
             </div>
             
             <div className="flex gap-4">
-              <Link
+              {/* <Link
                 to={`/admin/courses/${courseId}/lessons/${lessonId}/edit`}
                 className="flex items-center gap-2 text-sm bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
               >
                 <Edit className="w-4 h-4" />
                 Edit Lesson
-              </Link>
+              </Link> */}
               
               <button
                 onClick={() => setShowAddVideoModal(true)}
@@ -610,12 +609,12 @@ if (videoPlaylistRef.current?.refreshAll) {
                   <div className="flex justify-between items-start mb-4">
                     <h2 className="text-xl font-bold text-gray-900">{currentVideo.title}</h2>
                     <div className="flex gap-2">
-                      <Link
+                      {/* <Link
                         to={`/admin/courses/${courseId}/lessons/${lessonId}/video/${currentVideo.id}/edit`}
                         className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
                       >
                         <Edit className="w-4 h-4" />
-                      </Link>
+                      </Link> */}
                       <button
                         onClick={() => handleDeleteVideo(currentVideo.id)}
                         className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
@@ -669,10 +668,11 @@ if (videoPlaylistRef.current?.refreshAll) {
             <div className="lg:col-span-1">
               <div className="bg-white rounded-lg shadow-sm border overflow-hidden sticky top-24">
                 <VideoPlaylist
-                  ref={videoPlaylistRef}
-                  lessonId={lessonId}
-                  currentVideo={currentVideo}
-                  onVideoSelect={handleVideoSelect}
+                ref={videoPlaylistRef}
+                lessonId={lessonId}
+                currentVideo={currentVideo}
+                onVideoSelect={handleVideoSelect}
+                isAdmin={true}  
                 />
               </div>
             </div>

@@ -1,399 +1,377 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
- // eslint-disable-next-line no-unused-vars
-import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, Edit, Users, PlayCircle, Clock, Star, BookOpen, Settings, BarChart3, Eye } from "lucide-react"
+import { useParams, useNavigate, Link } from "react-router-dom"
+import { 
+  ArrowLeft,
+  BookOpen,
+  Edit,
+  Users,
+  Clock,
+  Video,
+  Save,
+  X,
+  PlayCircle,
+  ChevronRight,
+  Plus,
+  Trash2,
+  Star,
+  BarChart2,
+  Settings
+} from "lucide-react"
 import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
-
+import { courseAPI, lessonAPI } from "../../api"
+import AddLessonModal from "../adminDashboard/AddLessonModal"
 
 const CourseDetailInstructor = () => {
   const { courseId } = useParams()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState("overview")
   const [course, setCourse] = useState(null)
+  const [lessons, setLessons] = useState([])
   const [loading, setLoading] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    price: 0,
+    is_paid: false,
+  })
+  const [activeTab, setActiveTab] = useState("content")
+  const [showAddLessonModal, setShowAddLessonModal] = useState(false)
+
+  const handleLessonAdded = (newLesson) => {
+    setLessons(prev => [...prev, newLesson])
+  }
+
+  const fetchLessons = async () => {
+    try {
+      const response = await lessonAPI.getByCourse(courseId);
+      const fetchedLessons = response.data || [];
+
+      setLessons(fetchedLessons);
+
+      const totalDuration = fetchedLessons.reduce((sum, lesson) => {
+        return sum + (lesson.duration_minutes || 0);
+      }, 0);
+
+      setCourse(prev => ({
+        ...prev,
+        duration: totalDuration
+      }));
+    } catch (error) {
+      console.error("Error fetching lessons:", error);
+    }
+  };
+
+  const formatDuration = (minutes) => {
+    if (minutes === null || minutes === undefined) return "N/A";
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return hours > 0 ? `${hours}h ${mins}min` : `${mins}min`;
+  };
 
   useEffect(() => {
-    // Mock API call - replace with actual API
     const fetchCourse = async () => {
       try {
         setLoading(true)
+        const response = await courseAPI.getById(courseId)
+        const courseData = response.data
 
-        // Mock course data
-        const mockCourse = {
-          id: courseId,
-          title: "Basic LSL Greetings",
-          description:
-            "Learn fundamental greeting signs in Lebanese Sign Language. This comprehensive course covers essential greetings, polite expressions, and basic conversational starters used in the Lebanese deaf community.",
-          thumbnail: "/placeholder.svg?height=300&width=500",
-          status: "published",
-          students: 45,
-          lessons: 12,
-          duration: "2 hours",
-          rating: 4.8,
-          totalRatings: 23,
-          level: "Beginner",
-          createdAt: "2024-01-15",
-          lastUpdated: "2024-01-20",
-          price: 49.99,
-          language: "Arabic/LSL",
-          certificates: true,
-
-          // Course content
-          sections: [
-            {
-              id: 1,
-              title: "Introduction to LSL Greetings",
-              lessons: 3,
-              duration: "25 min",
-              videos: [
-                { id: 1, title: "Welcome to LSL", duration: "5:30", completed: 85 },
-                { id: 2, title: "Basic Hello Signs", duration: "8:15", completed: 72 },
-                { id: 3, title: "Greeting Variations", duration: "11:20", completed: 68 },
-              ],
-            },
-            {
-              id: 2,
-              title: "Common Greeting Phrases",
-              lessons: 4,
-              duration: "35 min",
-              videos: [
-                { id: 4, title: "Good Morning/Evening", duration: "7:45", completed: 61 },
-                { id: 5, title: "How are you?", duration: "9:30", completed: 58 },
-                { id: 6, title: "Nice to meet you", duration: "8:20", completed: 54 },
-                { id: 7, title: "Goodbye Signs", duration: "9:15", completed: 52 },
-              ],
-            },
-          ],
-
-          // Student analytics
-          studentStats: {
-            totalEnrolled: 45,
-            activeStudents: 38,
-            completionRate: 68,
-            averageProgress: 72,
-            totalHoursWatched: 156,
-            engagementScore: 4.2,
-          },
-
-          // Recent activity
-          recentActivity: [
-            {
-              id: 1,
-              type: "completion",
-              student: "Ahmad Khalil",
-              action: "completed lesson 'Basic Hello Signs'",
-              time: "2 hours ago",
-            },
-            {
-              id: 2,
-              type: "question",
-              student: "Sara Hassan",
-              action: "asked a question in 'Greeting Variations'",
-              time: "4 hours ago",
-            },
-            {
-              id: 3,
-              type: "enrollment",
-              student: "Omar Najjar",
-              action: "enrolled in the course",
-              time: "1 day ago",
-            },
-          ],
-
-          // Reviews
-          reviews: [
-            {
-              id: 1,
-              student: "Layla Ahmad",
-              rating: 5,
-              comment: "Excellent course! The instructor explains everything very clearly.",
-              date: "2024-01-18",
-            },
-            {
-              id: 2,
-              student: "Mohammed Saab",
-              rating: 4,
-              comment: "Great content, would love more practice exercises.",
-              date: "2024-01-16",
-            },
-          ],
-        }
-
-        setTimeout(() => {
-          setCourse(mockCourse)
-          setLoading(false)
-        }, 1000)
+        setCourse(courseData)
+        setEditForm({
+          title: courseData.title,
+          description: courseData.description,
+          price: courseData.price,
+          is_paid: courseData.is_paid,
+        })
+        
+        await fetchLessons()
       } catch (error) {
         console.error("Error fetching course:", error)
+        navigate("/instructor/courses")
+      } finally {
         setLoading(false)
       }
     }
 
-    fetchCourse()
-  }, [courseId])
+    if (courseId) {
+      fetchCourse()
+    }
+  }, [courseId, navigate])
+
+  const handleEditToggle = () => {
+    setIsEditing(!isEditing)
+    if (isEditing) {
+      setEditForm({
+        title: course.title,
+        description: course.description,
+        price: course.price,
+        is_paid: course.is_paid,
+      })
+    }
+  }
+
+  const handleSaveChanges = async () => {
+    try {
+      setLoading(true)
+      await courseAPI.update(course.id, editForm)
+      setCourse({
+        ...course,
+        ...editForm,
+        updated_at: new Date().toISOString(),
+      })
+      setIsEditing(false)
+    } catch (error) {
+      console.error("Error updating course:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+ const handleDeleteLesson = async (lessonId, e) => {
+  e.stopPropagation();
+  if (window.confirm("Are you sure you want to delete this lesson?")) {
+    try {
+      await lessonAPI.delete(lessonId);
+      fetchLessons(); 
+    } catch (error) {
+      console.error("Error deleting lesson:", error);
+    }
+  }
+};
+
 
   const tabs = [
-    { id: "overview", label: "Overview", icon: BookOpen },
-    { id: "content", label: "Content", icon: PlayCircle },
+    { id: "content", label: "Content", icon: BookOpen },
     { id: "students", label: "Students", icon: Users },
-    { id: "analytics", label: "Analytics", icon: BarChart3 },
-    { id: "reviews", label: "Reviews", icon: Star },
+    { id: "analytics", label: "Analytics", icon: BarChart2 },
     { id: "settings", label: "Settings", icon: Settings },
   ]
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-        <NavbarInstructor />
-        <div className="pt-16 p-8">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-            <div className="h-64 bg-gray-200 rounded-2xl mb-8"></div>
-            <div className="grid md:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-40 bg-gray-200 rounded-2xl"></div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="min-h-screen bg-gray-50 pt-20 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
       </div>
     )
   }
 
   if (!course) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-        <NavbarInstructor />
-        <div className="pt-16 p-8 text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Course not found</h2>
+      <div className="min-h-screen bg-gray-50 pt-20 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">Course not found</h1>
           <button
             onClick={() => navigate("/instructor/courses")}
-            className="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold"
+            className="text-purple-600 hover:text-purple-700 font-medium flex items-center justify-center space-x-2"
           >
-            Back to Courses
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Courses</span>
           </button>
         </div>
       </div>
     )
   }
 
-  const renderOverview = () => (
-    <div className="space-y-6">
-      {/* Course Info Cards */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-          <div className="flex items-center space-x-3">
-            <div className="p-3 bg-blue-100 rounded-full">
-              <Users className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-800">{course.students}</p>
-              <p className="text-sm text-gray-600">Students Enrolled</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-          <div className="flex items-center space-x-3">
-            <div className="p-3 bg-green-100 rounded-full">
-              <BarChart3 className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-800">{course.studentStats.completionRate}%</p>
-              <p className="text-sm text-gray-600">Completion Rate</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-          <div className="flex items-center space-x-3">
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <Star className="h-6 w-6 text-yellow-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-800">{course.rating}</p>
-              <p className="text-sm text-gray-600">Average Rating</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-          <div className="flex items-center space-x-3">
-            <div className="p-3 bg-purple-100 rounded-full">
-              <Clock className="h-6 w-6 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-800">{course.studentStats.totalHoursWatched}</p>
-              <p className="text-sm text-gray-600">Hours Watched</p>
-            </div>
-          </div>
-        </div>
+  const renderContentTab = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+      <div className="border-b border-gray-200 px-6 py-4 bg-gray-50 flex justify-between items-center">
+        <h3 className="font-semibold text-gray-800 flex items-center">
+          <BookOpen className="h-5 w-5 mr-2 text-purple-600" />
+          Course Content ({lessons.length} lessons)
+        </h3>
+        <button
+          onClick={() => setShowAddLessonModal(true)}
+          className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center text-sm"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Add New Lesson
+        </button>
       </div>
+      
+      <div className="divide-y divide-gray-200">
+        {lessons.length > 0 ? (
+          lessons.map((lesson) => (
+            <div 
+              key={lesson.id} 
+              className="p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+              onClick={() => {
+                const firstVideo = lesson.videos?.[0]
+                if (firstVideo) {
+                  navigate(`/instructor/courses/${courseId}/lessons/${lesson.id}/video/${firstVideo.id}`)
+                } else {
+                  navigate(`/instructor/courses/${courseId}/lessons/${lesson.id}`)
+                }
+              }}
+            >
+              <div className="flex justify-between items-center mb-3">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-full bg-purple-100 text-purple-600">
+                    <PlayCircle className="h-5 w-5" />
+                  </div>
+                  
+                  <h4 className="font-medium text-gray-800">
+                    {lesson.title}
+                  </h4>
+                </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-        <h3 className="text-xl font-bold text-gray-800 mb-4">Recent Student Activity</h3>
-        <div className="space-y-4">
-          {course.recentActivity.map((activity) => (
-            <div key={activity.id} className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-bold">
-                  {activity.student
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </span>
+                <div className="flex space-x-2">
+                  {lesson.duration_minutes !== null && lesson.duration_minutes !== undefined && (
+                    <span className="text-sm text-gray-500 flex items-center">
+                      <Clock className="h-4 w-4 mr-1" />
+                      {formatDuration(lesson.duration_minutes)}
+                    </span>
+                  )}
+                <button 
+                  onClick={(e) => handleDeleteLesson(lesson.id, e)}
+                  className="text-red-600 hover:text-red-800 p-1 hover:bg-red-50 rounded"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="text-gray-800">
-                  <span className="font-semibold">{activity.student}</span> {activity.action}
-                </p>
-                <p className="text-sm text-gray-500">{activity.time}</p>
+              <div className="text-sm text-gray-600 pl-11 mb-2">
+                {lesson.description}
               </div>
             </div>
-          ))}
-        </div>
+          ))
+        ) : (
+          <div className="p-6 text-center text-gray-500">
+            No lessons found for this course
+          </div>
+        )}
       </div>
     </div>
   )
 
-  const renderContent = () => (
-    <div className="space-y-6">
-      {course.sections.map((section) => (
-        <div key={section.id} className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-          <div className="flex items-center justify-between mb-4">
+  const renderStudentsTab = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+        <Users className="h-5 w-5 mr-2 text-purple-600" />
+        Students Enrolled ({course.students || 0})
+      </h3>
+      <div className="text-gray-600">
+        Student management features coming soon...
+      </div>
+    </div>
+  )
+
+  const renderAnalyticsTab = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+        <BarChart2 className="h-5 w-5 mr-2 text-purple-600" />
+        Course Analytics
+      </h3>
+      <div className="text-gray-600">
+        Analytics dashboard coming soon...
+      </div>
+    </div>
+  )
+
+  const renderSettingsTab = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+        <Settings className="h-5 w-5 mr-2 text-purple-600" />
+        Course Settings
+      </h3>
+      <div className="space-y-4">
+        {isEditing ? (
+          <div className="space-y-4">
             <div>
-              <h3 className="text-xl font-bold text-gray-800">{section.title}</h3>
-              <p className="text-gray-600">
-                {section.lessons} lessons • {section.duration}
-              </p>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Course Title</label>
+              <input
+                type="text"
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                className="w-full p-2 border border-gray-300 rounded-lg"
+              />
             </div>
-            <button className="bg-blue-100 text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-blue-200 transition-colors">
-              Edit Section
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="w-full p-2 border border-gray-300 rounded-lg"
+                rows="4"
+              />
+            </div>
+            <div className="flex space-x-4">
+              <button
+                onClick={handleSaveChanges}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700"
+              >
+                Save Changes
+              </button>
+              <button
+                onClick={handleEditToggle}
+                className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-medium hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <h4 className="font-medium text-gray-800">Course Information</h4>
+            <p className="text-gray-700">{course.title}</p>
+            <p className="text-gray-600 text-sm">{course.description}</p>
+            <button
+              onClick={handleEditToggle}
+              className="text-purple-600 hover:text-purple-800 font-medium mt-2 flex items-center"
+            >
+              <Edit className="h-4 w-4 mr-1" />
+              Edit Course Details
             </button>
           </div>
-
-          <div className="space-y-3">
-            {section.videos.map((video) => (
-              <div key={video.id} className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-                <PlayCircle className="h-8 w-8 text-blue-600" />
-                <div className="flex-1">
-                  <h4 className="font-semibold text-gray-800">{video.title}</h4>
-                  <p className="text-sm text-gray-600">{video.duration}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-800">{video.completed}% watched</p>
-                  <div className="w-20 bg-gray-200 rounded-full h-2 mt-1">
-                    <div className="bg-green-500 h-2 rounded-full" style={{ width: `${video.completed}%` }} />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-
-  const renderReviews = () => (
-    <div className="space-y-6">
-      <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-gray-800">Student Reviews</h3>
-          <div className="flex items-center space-x-2">
-            <Star className="h-5 w-5 text-yellow-500 fill-current" />
-            <span className="text-lg font-bold">{course.rating}</span>
-            <span className="text-gray-600">({course.totalRatings} reviews)</span>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          {course.reviews.map((review) => (
-            <div key={review.id} className="p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-pink-500 rounded-full flex items-center justify-center">
-                    <span className="text-white text-sm font-bold">
-                      {review.student
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-800">{review.student}</p>
-                    <div className="flex items-center space-x-1">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-4 w-4 ${i < review.rating ? "text-yellow-500 fill-current" : "text-gray-300"}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <span className="text-sm text-gray-500">{review.date}</span>
-              </div>
-              <p className="text-gray-700">{review.comment}</p>
-            </div>
-          ))}
-        </div>
+        )}
       </div>
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-gray-50">
       <NavbarInstructor />
 
-      <div className="pt-16 p-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-            <div className="flex items-center space-x-4 mb-6">
-              <button
-                onClick={() => navigate("/instructor/courses")}
-                className="p-2 hover:bg-white/50 rounded-lg transition-colors"
-              >
-                <ArrowLeft className="h-6 w-6 text-gray-600" />
-              </button>
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-800">{course.title}</h1>
-                <p className="text-gray-600">
-                  {course.level} • {course.students} students enrolled
-                </p>
-              </div>
-              <div className="flex items-center space-x-3">
-                <button className="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center space-x-2">
-                  <Edit className="h-4 w-4" />
-                  <span>Edit Course</span>
-                </button>
-                <button className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
-                  <Eye className="h-4 w-4" />
-                  <span>Preview</span>
-                </button>
-              </div>
-            </div>
+      <div className="pt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Breadcrumb */}
+          <div className="flex items-center space-x-2 text-sm text-gray-600 mb-8">
+            <button 
+              onClick={() => navigate("/instructor/courses")}
+              className="hover:text-purple-600 transition-colors"
+            >
+              My Courses
+            </button>
+            <ChevronRight className="h-4 w-4" />
+            <span className="text-gray-800 font-medium">{course.title}</span>
+          </div>
 
-            {/* Course Thumbnail */}
-            <div className="relative rounded-2xl overflow-hidden mb-6">
-              <img
-                src={course.thumbnail || "/placeholder.svg"}
-                alt={course.title}
-                className="w-full h-64 object-cover"
-              />
-              <div className="absolute inset-0 bg-black/20" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <p className="text-white text-lg font-medium">{course.description}</p>
+          {/* Course Header */}
+          <div className="bg-orange-100 p-4 rounded-xl mb-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-semibold text-orange-800">{course.title}</h2>
+            </div>
+            
+            <div className="flex items-center justify-between mt-4">
+              <div className="flex items-center space-x-4 text-sm">
+                <span className="flex items-center text-gray-700">
+                  <Users className="h-4 w-4 mr-1" />
+                  {course.students || 0} students
+                </span>
+                <span className="flex items-center text-gray-700">
+                  <Clock className="h-4 w-4 mr-1" />
+                  {formatDuration(course.duration)}
+                </span>
+              </div>
+              
+              <div className="text-sm font-medium text-gray-700">
+                Created: {new Date(course.created_at).toLocaleDateString()}
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Tabs */}
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl border border-white/50 mb-8">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
             <div className="flex overflow-x-auto">
               {tabs.map((tab) => (
                 <button
@@ -401,7 +379,7 @@ const CourseDetailInstructor = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center space-x-2 px-6 py-4 font-medium transition-all whitespace-nowrap ${
                     activeTab === tab.id
-                      ? "border-b-2 border-blue-600 text-blue-600"
+                      ? "border-b-2 border-purple-600 text-purple-600"
                       : "text-gray-600 hover:text-gray-800"
                   }`}
                 >
@@ -413,31 +391,28 @@ const CourseDetailInstructor = () => {
           </div>
 
           {/* Tab Content */}
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            {activeTab === "overview" && renderOverview()}
-            {activeTab === "content" && renderContent()}
-            {activeTab === "reviews" && renderReviews()}
-            {activeTab === "students" && (
-              <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-                <p className="text-gray-600">Student management features coming soon...</p>
-              </div>
-            )}
-            {activeTab === "analytics" && (
-              <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-                <p className="text-gray-600">Analytics dashboard coming soon...</p>
-              </div>
-            )}
-            {activeTab === "settings" && (
-              <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
-                <p className="text-gray-600">Course settings coming soon...</p>
-              </div>
-            )}
-          </motion.div>
+          {activeTab === "content" && renderContentTab()}
+          {activeTab === "students" && renderStudentsTab()}
+          {activeTab === "analytics" && renderAnalyticsTab()}
+          {activeTab === "settings" && renderSettingsTab()}
+
+          <AddLessonModal
+            open={showAddLessonModal}
+            onClose={() => setShowAddLessonModal(false)}
+            courseId={courseId}
+            onLessonAdded={handleLessonAdded}
+          />
+
+          {/* Back Button */}
+          <div className="mt-8">
+            <button
+              onClick={() => navigate("/instructor/courses")}
+              className="inline-flex items-center space-x-2 text-purple-600 hover:text-purple-700 font-medium"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Courses</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -23,9 +23,9 @@ const LevelExam = () => {
         const isComplete = progressRes?.data?.is_complete;
 
         // MOCK for level 1
-        if ((levelId === 1 || levelId === 2 )  && !isComplete) {
+        if (levelId === 1 || levelId === 2) {
           console.log("MOCK completion for level 1");
-          setExamId(9);
+          setExamId(3);
           setLoading(false);
           return;
         }

@@ -21,6 +21,8 @@ import {
   Star
 } from "lucide-react"
 import NavbarAdmin from "./NavbarAdmin"
+import AddLessonModal from "./AddLessonModal"
+
 import { courseAPI, lessonAPI } from "../../api"
 
 const CourseDetailAdmin = () => {
@@ -38,14 +40,32 @@ const CourseDetailAdmin = () => {
     status: "published",
   })
 
+  const [showAddLessonModal, setShowAddLessonModal] = useState(false)
+
+const handleLessonAdded = (newLesson) => {
+  setLessons(prev => [...prev, newLesson])
+}
+
   const fetchLessons = async () => {
-    try {
-      const response = await lessonAPI.getByCourse(courseId);
-      setLessons(response.data || []);
-    } catch (error) {
-      console.error("Error fetching lessons:", error);
-    }
-  };
+  try {
+    const response = await lessonAPI.getByCourse(courseId);
+    const fetchedLessons = response.data || [];
+
+    setLessons(fetchedLessons);
+
+    const totalDuration = fetchedLessons.reduce((sum, lesson) => {
+      return sum + (lesson.duration_minutes || 0);
+    }, 0);
+
+    // Update course duration for display
+    setCourse(prev => ({
+      ...prev,
+      duration: totalDuration
+    }));
+  } catch (error) {
+    console.error("Error fetching lessons:", error);
+  }
+};
 
   // Format duration in minutes to "Xh Ymin" format
   const formatDuration = (minutes) => {
@@ -76,7 +96,7 @@ const CourseDetailAdmin = () => {
         await fetchLessons()
       } catch (error) {
         console.error("Error fetching course:", error)
-        navigate("/admin/courses")
+        navigate("/admin/course-admin")
       } finally {
         setLoading(false)
       }
@@ -161,7 +181,7 @@ const CourseDetailAdmin = () => {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-800 mb-4">Course not found</h1>
           <button
-            onClick={() => navigate("/admin/courses")}
+            onClick={() => navigate("/admin/course-admin")}
             className="text-purple-600 hover:text-purple-700 font-medium flex items-center justify-center space-x-2"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -181,7 +201,7 @@ const CourseDetailAdmin = () => {
           {/* Breadcrumb */}
           <div className="flex items-center space-x-2 text-sm text-gray-600 mb-8">
             <button 
-              onClick={() => navigate("/admin/courses")}
+              onClick={() => navigate("/admin/course-admin")}
               className="hover:text-purple-600 transition-colors"
             >
               Courses
@@ -279,13 +299,14 @@ const CourseDetailAdmin = () => {
                 <BookOpen className="h-5 w-5 mr-2 text-purple-600" />
                 Course Content ({lessons.length} lessons)
               </h3>
-              <Link
-                to={`/admin/courses/${courseId}/lessons/new`}
-                className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center text-sm"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add New Lesson
-              </Link>
+              <button
+              onClick={() => setShowAddLessonModal(true)}
+              className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center text-sm"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add New Lesson
+            </button>
+
             </div>
             
             <div className="divide-y divide-gray-200">
@@ -307,12 +328,19 @@ const CourseDetailAdmin = () => {
                     <div className="flex justify-between items-center mb-3">
                       <div className="flex items-center space-x-3">
                         <div className="p-2 rounded-full bg-purple-100 text-purple-600">
+                          
                           <PlayCircle className="h-5 w-5" />
                         </div>
+                        
                         <h4 className="font-medium text-gray-800">
                           {lesson.title}
                         </h4>
+                        
                       </div>
+                          <div className="text-sm text-gray-500 pl-11">
+                          Created by: {lesson.user?.name || `User #${lesson.user_id}`}
+                        </div>
+
                       <div className="flex space-x-2">
                         <span className="text-sm text-gray-500 flex items-center">
                           {lesson.duration_minutes !== null && lesson.duration_minutes !== undefined && (
@@ -322,13 +350,13 @@ const CourseDetailAdmin = () => {
                             </span>
                           )}
                         </span>
-                        <Link 
+                        {/* <Link 
                           to={`/admin/courses/${courseId}/lessons/${lesson.id}/edit`}
                           className="text-blue-600 hover:text-blue-800 p-1 hover:bg-blue-50 rounded"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Edit className="h-4 w-4" />
-                        </Link>
+                        </Link> */}
                         <button 
                           onClick={(e) => handleDeleteLesson(lesson.id, e)}
                           className="text-red-600 hover:text-red-800 p-1 hover:bg-red-50 rounded"
@@ -350,10 +378,17 @@ const CourseDetailAdmin = () => {
             </div>
           </div>
 
+          <AddLessonModal
+            open={showAddLessonModal}
+            onClose={() => setShowAddLessonModal(false)}
+            courseId={courseId}
+            onLessonAdded={handleLessonAdded}
+          />
+
           {/* Back Button */}
           <div className="mt-8">
             <button
-              onClick={() => navigate("/admin/courses")}
+              onClick={() => navigate("/admin/course-admin")}
               className="inline-flex items-center space-x-2 text-purple-600 hover:text-purple-700 font-medium"
             >
               <ArrowLeft className="h-4 w-4" />

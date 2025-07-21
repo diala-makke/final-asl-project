@@ -35,14 +35,13 @@ const ExamPlayer = ({ examId, showCertificate }) => {
   const [levelId, setLevelId] = useState(null);
   const [hasPreviousSubmission, setHasPreviousSubmission] = useState(false);
   const [hasCertificate, setHasCertificate] = useState(false);
-  console.log(hasPreviousSubmission);
 
   const checkExistingSubmission = async () => {
     try {
       const result = await examAPI.gradeStudent(examId, user.id);
       console.log(result);
 
-      if (result.data && result.data.score > 0) {
+      if (result.data) {
         setHasPreviousSubmission(true);
         setScore(result.data.score);
         setLevelId(result.data.level_id);
@@ -84,10 +83,50 @@ const ExamPlayer = ({ examId, showCertificate }) => {
     }
   };
 
+  const fetchExamData = async () => {
+    try {
+      setIsLoading(true);
+      const hasSubmission = await checkExistingSubmission();
+
+      if (hasSubmission) {
+        await checkExistingCertificate();
+        setHasPreviousSubmission(true);
+        return;
+      }
+
+      const response = await examAPI.getById(examId);
+      setExamInfo(response.data.exam);
+
+      const formattedQuestions = response.data.questions.map((question) => ({
+        id: question.id,
+        question: question.question_text,
+        type: question.question_type,
+        media: question.question_media_url || "/placeholder.svg",
+        options:
+          question.answer_type === "multiple_choice"
+            ? question.options.map((opt) => ({
+                id: opt.id,
+                text: opt.text,
+                image: opt.image_url,
+              }))
+            : [],
+        correctAnswer: question.correct_answer,
+        answer_type: question.answer_type,
+        points: question.points,
+      }));
+      setExamQuestions(formattedQuestions);
+    } catch (err) {
+      setError("Failed to load exam questions. Please try again later.");
+      console.error("Error fetching exam questions:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleRetakeExam = async () => {
     const success = await deletePreviousSubmission();
     if (success) {
-      // Reset exam state
+      // Reset exam state and fetch questions again
       setCurrentScreen("welcome");
       setCurrentQuestion(0);
       setAnswers({});
@@ -95,50 +134,11 @@ const ExamPlayer = ({ examId, showCertificate }) => {
       setExamStarted(false);
       setScore(0);
       setHasPreviousSubmission(false);
+      await fetchExamData(); // Fetch questions again after reset
     }
   };
 
   useEffect(() => {
-    const fetchExamData = async () => {
-      try {
-        setIsLoading(true);
-        const hasSubmission = await checkExistingSubmission();
-
-        if (hasSubmission) {
-          await checkExistingCertificate();
-          setHasPreviousSubmission(true);
-          return;
-        }
-
-        const response = await examAPI.getById(examId);
-        setExamInfo(response.data.exam);
-
-        const formattedQuestions = response.data.questions.map((question) => ({
-          id: question.id,
-          question: question.question_text,
-          type: question.question_type,
-          media: question.question_media_url || "/placeholder.svg",
-          options:
-            question.answer_type === "multiple_choice"
-              ? question.options.map((opt) => ({
-                  id: opt.id,
-                  text: opt.text,
-                  image: opt.image_url,
-                }))
-              : [],
-          correctAnswer: question.correct_answer,
-          answer_type: question.answer_type,
-          points: question.points,
-        }));
-        setExamQuestions(formattedQuestions);
-      } catch (err) {
-        setError("Failed to load exam questions. Please try again later.");
-        console.error("Error fetching exam questions:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchExamData();
   }, [examId]);
 
@@ -265,32 +265,34 @@ const ExamPlayer = ({ examId, showCertificate }) => {
 
       // Grade student
       const gradingResponse = await examAPI.gradeStudent(examId, user.id);
+      console.log(gradingResponse);
+      
       setScore(gradingResponse.data.score);
       setUserLevel(gradingResponse.data.level);
       const levelIdFromGrade = gradingResponse.data.level_id;
       setLevelId(levelIdFromGrade);
 
       // Only generate certificate if passed (score >= 50)
-      if (gradingResponse.data.score >= 50 && levelIdFromGrade) {
-        try {
-          const certRes = await certificateAPI.generate(
-            user.id,
-            levelIdFromGrade
-          );
-          const certUrl = certRes.data.certificate_url;
+      // if (gradingResponse.data.score >= 50 && levelIdFromGrade) {
+      //   try {
+      //     const certRes = await certificateAPI.generate(
+      //       user.id,
+      //       levelIdFromGrade
+      //     );
+      //     const certUrl = certRes.data.certificate_url;
 
-          const link = document.createElement("a");
-          link.href = certUrl;
-          link.download = "certificate.pdf";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
+      //     const link = document.createElement("a");
+      //     link.href = certUrl;
+      //     link.download = "certificate.pdf";
+      //     document.body.appendChild(link);
+      //     link.click();
+      //     document.body.removeChild(link);
 
-          setHasCertificate(true);
-        } catch (err) {
-          console.error("Certificate generation failed:", err);
-        }
-      }
+      //     setHasCertificate(true);
+      //   } catch (err) {
+      //     console.error("Certificate generation failed:", err);
+      //   }
+      // }
 
       setCurrentScreen("results");
     } catch (err) {
