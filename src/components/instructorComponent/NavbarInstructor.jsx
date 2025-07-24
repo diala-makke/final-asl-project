@@ -16,8 +16,10 @@ import {
   Hand,
   Plus,
   BarChart3,
+  BarChart2,
   Settings,
   Award,
+  Star
 } from "lucide-react"
 import { AuthContext } from "../../context/AuthContext"
 
@@ -31,12 +33,15 @@ const NavbarInstructor = () => {
   const navigationItems = [
     { name: "Dashboard", path: "/instructor/dashboard", icon: Home },
     { name: "My Courses", path: "/instructor/courses", icon: BookOpen },
+     {name:"My Exams", path:"/instructor/exams" , icon: BookOpen},
     { name: "Exams", path: "/instructor/exams-instructor", icon: BookOpen },
-    { name: "Exam Grades", path: "/instructor/exam-grades", icon: Award }, // New link
+    { name: "Exam Grades", path: "/instructor/exam-grades", icon: Award }, 
     { name: "All Levels", path: "/instructor/levels", icon: BarChart3 },
     { name: "Students", path: "/instructor/students", icon: Users },
+      { name: "Student Progress", path: "/instructor/student-progress", icon: BarChart2 }, 
     { name: "Messages", path: "/instructor/chat", icon: MessageSquare },
     { name: "Announcements", path: "/instructor/announcements", icon: Bell },
+    { name: "Ratings", path: "/instructor/ratings", icon: Star },
   ]
 
   const isActiveLink = (path) => location.pathname === path
@@ -103,17 +108,34 @@ const NavbarInstructor = () => {
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 className="flex items-center space-x-2 p-2 rounded-xl hover:bg-gray-50 transition-colors"
               >
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full flex items-center justify-center">
-                  <span className="text-white text-sm font-bold">
-                    {user?.first_name?.[0]}
-                    {user?.last_name?.[0]}
-                  </span>
-                </div>
+               {(user?.image || user?.profile_image) ? (
+                    <img
+                      src={
+                        user.image?.startsWith("http")
+                          ? user.image
+                          : `${import.meta.env.VITE_BACKEND_URL}/storage/${user.image || user.profile_image}`
+                      }
+                      alt="Profile"
+                      className="w-8 h-8 rounded-full object-cover border-2 border-blue-500"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-sm font-bold">
+                        {user?.first_name?.[0] ?? ""}
+                        {user?.last_name?.[0] ?? ""}
+                      </span>
+                    </div>
+                  )}
+
                 <div className="text-left">
                   <p className="text-sm font-medium text-gray-700">
-                    {user?.first_name} {user?.last_name}
-                  </p>
-                  <p className="text-xs text-gray-500">Instructor</p>
+                      {user?.name || `${user?.first_name ?? ""} ${user?.last_name ?? ""}`}
+                    </p>
+                    <p className="text-xs text-gray-500">Instructor</p>
                 </div>
               </button>
 

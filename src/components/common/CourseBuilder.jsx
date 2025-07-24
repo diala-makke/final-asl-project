@@ -1,8 +1,7 @@
-"use client";
+import { useState, useEffect, useContext , useMemo } from "react";
 
-import { useState, useEffect, useContext } from "react";
-
-import { AnimatePresence, motion } from "framer-motion";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { levelAPI, courseAPI, lessonAPI, videoAPI, userAPI } from "../../api";
 
@@ -44,6 +43,8 @@ const CourseBuilder = ({ userRole = "admin" }) => {
   const [courses, setCourses] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [videos, setVideos] = useState([]);
+  const [courseSearchQuery, setCourseSearchQuery] = useState("");
+
 
   const [levelForm, setLevelForm] = useState({
     name: "",
@@ -51,11 +52,15 @@ const CourseBuilder = ({ userRole = "admin" }) => {
     price: 0,
   });
 
-  const [courseForm, setCourseForm] = useState({
-    title: "",
-    description: "",
-    level_id: "",
-  });
+const [courseForm, setCourseForm] = useState({
+  title: "",
+  description: "",
+  level_id: "",
+  user_id: "",
+});
+
+console.log("Submitting course with instructor ID:", courseForm.user_id);
+
 
   const [videoForms, setVideoForms] = useState([
     {
@@ -174,17 +179,21 @@ const CourseBuilder = ({ userRole = "admin" }) => {
       const nextOrder = getNextCourseOrder(selectedLevel.id);
 
       const courseData = {
-        title: courseForm.title,
-        description: courseForm.description,
-        level_id: selectedLevel.id,
-        order: nextOrder,
-      };
+            title: courseForm.title,
+            description: courseForm.description,
+            level_id: selectedLevel.id,
+            order: nextOrder,
+            };
+
+            if (user?.role_id === 1 && courseForm.user_id) {
+            courseData.user_id = courseForm.user_id;
+            }
 
       const res = await courseAPI.create(courseData);
       const newCourse = res.data;
 
       setCourses([...courses, newCourse]);
-      setCourseForm({ title: "", description: "", level_id: "" });
+      setCourseForm({ title: "", description: "", level_id: "", user_id: "" }); 
       setSelectedCourse(newCourse);
       setCurrentStep(3);
     } catch (err) {
@@ -323,68 +332,75 @@ const CourseBuilder = ({ userRole = "admin" }) => {
     }
   };
 
-  const handleVideoSubmit = async (e) => {
-    e.preventDefault();
+ const handleVideoSubmit = async (e) => {
+  e.preventDefault();
 
-    try {
-      let totalLessonDuration = 0;
+  try {
+    let totalLessonDuration = 0;
 
-      for (const form of videoForms) {
-        const hasFile = !!form.video_file;
-        const formData = new FormData();
+    // Upload each video
+    for (const form of videoForms) {
+      const hasFile = !!form.video_file;
+      const formData = new FormData();
 
-        formData.append("lesson_id", selectedLesson.id);
-        formData.append("title", form.title);
-        formData.append("description", form.description || "");
-        formData.append("duration_minutes", form.duration_minutes || 0);
-        formData.append("order", form.order || 1);
+      formData.append("lesson_id", selectedLesson.id);
+      formData.append("title", form.title);
+      formData.append("description", form.description || "");
+      formData.append("duration_minutes", form.duration_minutes || 0);
+      formData.append("order", form.order || 1);
 
-        if (hasFile) {
-          formData.append("video_file", form.video_file);
-        } else if (form.video_url) {
-          formData.append("video_url", form.video_url);
-        }
-
-        const res = await videoAPI.create(formData);
-        console.log("Uploaded video:", res.data);
-
-        totalLessonDuration += form.duration_minutes || 0;
+      if (hasFile) {
+        formData.append("video_file", form.video_file);
+      } else if (form.video_url) {
+        formData.append("video_url", form.video_url);
       }
 
-      await lessonAPI.update(selectedLesson.id, {
-        duration_minutes: totalLessonDuration,
-      });
+      const res = await videoAPI.create(formData);
+      console.log("Uploaded video:", res.data);
 
-      console.log("Lesson updated with duration:", totalLessonDuration);
-
-      const allLessonsRes = await courseAPI.getLessonsByCourse(
-        selectedCourse.id
-      );
-      const lessonsArray = Array.isArray(allLessonsRes.data)
-        ? allLessonsRes.data
-        : allLessonsRes.data?.lessons || [];
-
-      const totalCourseMinutes = lessonsArray.reduce(
-        (sum, lesson) => sum + (lesson.duration_minutes || 0),
-        0
-      );
-
-      const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
-      console.log("Course updated with duration:", courseDurationHours);
-
-      await courseAPI.update(selectedCourse.id, {
-        duration: courseDurationHours,
-      });
-
-      setShowCoursePreview(true);
-    } catch (err) {
-      console.error(
-        "Error uploading videos or updating durations:",
-        err.response?.data || err
-      );
-      alert("Video upload failed or duration update failed. Please try again.");
+      totalLessonDuration += form.duration_minutes || 0;
     }
-  };
+
+    // Update lesson with total video duration
+    await lessonAPI.update(selectedLesson.id, {
+      duration_minutes: totalLessonDuration,
+    });
+
+    console.log("Lesson updated with duration:", totalLessonDuration);
+
+    // Update course duration based on all lessons
+    const allLessonsRes = await courseAPI.getLessonsByCourse(selectedCourse.id);
+    const lessonsArray = Array.isArray(allLessonsRes.data)
+      ? allLessonsRes.data
+      : allLessonsRes.data?.lessons || [];
+
+    const totalCourseMinutes = lessonsArray.reduce(
+      (sum, lesson) => sum + (lesson.duration_minutes || 0),
+      0
+    );
+
+    const courseDurationHours = Number((totalCourseMinutes / 60).toFixed(2));
+
+    console.log("Course updated with duration:", courseDurationHours);
+
+    await courseAPI.update(selectedCourse.id, {
+      duration: courseDurationHours,
+    });
+
+    // ✅ Fetch videos for the current lesson to show in course summary
+    const updatedVideosRes = await videoAPI.getByLesson(selectedLesson.id);
+    setVideos(updatedVideosRes.data || []); // <--- This is the fix
+
+    setShowCoursePreview(true);
+  } catch (err) {
+    console.error(
+      "Error uploading videos or updating durations:",
+      err.response?.data || err
+    );
+    alert("Video upload failed or duration update failed. Please try again.");
+  }
+};
+
 
   const simulateFileUpload = (formId, file) => {
     return new Promise((resolve) => {
@@ -847,81 +863,42 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                   className="max-w-md mx-auto space-y-4"
                 >
                   <div className="mb-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Existing Courses
-                    </label>
-                    <Droppable droppableId="courses">
-                      {(provided) => (
-                        <div
-                          {...provided.droppableProps}
-                          ref={provided.innerRef}
-                          className="grid grid-cols-1 gap-2 mb-4"
-                        >
-                          {courses
-                            .filter((course) =>
-                              selectedLevel
-                                ? course.level_id === selectedLevel.id
-                                : true
-                            )
-                            .sort((a, b) => a.order - b.order)
-                            .map((course, index) => (
-                              <Draggable
-                                key={course.id}
-                                draggableId={course.id.toString()}
-                                index={index}
-                              >
-                                {(provided, snapshot) => (
-                                  <div
-                                    ref={provided.innerRef}
-                                    {...provided.draggableProps}
-                                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                                      selectedCourse?.id === course.id
-                                        ? "border-blue-500 bg-blue-100"
-                                        : snapshot.isDragging
-                                        ? "border-blue-300 bg-blue-50 shadow-lg"
-                                        : "border-gray-200 hover:border-blue-300"
-                                    }`}
-                                    onClick={() => {
-                                      setSelectedCourse(course);
-                                      setCourseForm({
-                                        title: course.title || "",
-                                        description: course.description || "",
-                                        level_id:
-                                          course.level_id ||
-                                          selectedLevel?.id ||
-                                          "",
-                                      });
-                                    }}
-                                  >
-                                    <div className="flex items-center justify-between">
-                                      <div>
-                                        <h4 className="text-lg font-semibold text-gray-800">
-                                          {course.title}
-                                        </h4>
-                                        <p className="text-sm text-gray-600">
-                                          Order: {course.order} •{" "}
-                                          {course.duration} hours
-                                        </p>
-                                      </div>
-                                      <div {...provided.dragHandleProps}>
-                                        <GripVertical className="h-5 w-5 text-gray-400" />
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
-                              </Draggable>
-                            ))}
-                          {provided.placeholder}
-                        </div>
-                      )}
-                    </Droppable>
+                   
+                  
                   </div>
 
-                  <div className="mb-4">
+                  {user?.role_id === 1 && (
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Assign Instructor to This Course
+                            </label>
+                            <select
+                            value={courseForm.user_id || ""}
+                            onChange={(e) =>
+                                setCourseForm((prev) => ({
+                                ...prev,
+                                user_id: Number(e.target.value), 
+
+                                }))
+                            }
+                            className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            >
+                            <option value="">-- Select Instructor --</option>
+                            {instructors.map((instructor) => (
+                                <option key={instructor.id} value={instructor.id}>
+                                {instructor.name} ({instructor.email})
+                                </option>
+                            ))}
+                            </select>
+                        </div>
+                        )}
+
+                
+                  {/* <div className="mb-4">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Select Existing Course
-                    </label>
-                    <select
+                    </label> */}
+                    {/* <select
                       value={selectedCourse?.id?.toString() || ""}
                       onChange={(e) => {
                         const courseId = Number(e.target.value);
@@ -936,6 +913,7 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                               description: selected.description || "",
                               level_id:
                                 selected.level_id || selectedLevel?.id || "",
+                              user_id: selected.user_id || "", 
                             });
                           }
                         } else {
@@ -944,12 +922,13 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                             title: "",
                             description: "",
                             level_id: selectedLevel?.id || "",
+                              user_id: "",
                           });
                         }
                       }}
                       className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                    >
-                      <option value="">-- Choose a course --</option>
+                    > */}
+                      {/* <option value="">-- Choose a course --</option>
                       {courses
                         .filter((course) =>
                           selectedLevel
@@ -963,9 +942,10 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                               ?.name || "No Level"}
                             )
                           </option>
-                        ))}
-                    </select>
-                  </div>
+                        ))} */}
+                    {/* </select> */}
+                  {/* </div> */}
+                  
 
                   {selectedCourse && (
                     <button
@@ -976,6 +956,8 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                           title: "",
                           description: "",
                           level_id: selectedLevel?.id || "",
+                          user_id: "",
+
                         });
                       }}
                       className="text-sm text-red-500 hover:underline mt-1"
@@ -1032,6 +1014,84 @@ const CourseBuilder = ({ userRole = "admin" }) => {
                     </div>
                   )}
 
+                   <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Existing Courses
+                    </label>
+                      <input
+                        type="text"
+                        placeholder="Search courses..."
+                        value={courseSearchQuery}
+                        onChange={(e) => setCourseSearchQuery(e.target.value)}
+                        className="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
+                        />
+                    <Droppable droppableId="courses">
+                      {(provided) => (
+                        <div
+                          {...provided.droppableProps}
+                          ref={provided.innerRef}
+                          className="grid grid-cols-1 gap-2 mb-4"
+                        >
+                            {courses
+                            .filter((course) =>
+                                selectedLevel ? course.level_id === selectedLevel.id : true
+                            )
+                            .filter((course) =>
+                                course.title.toLowerCase().includes(courseSearchQuery.toLowerCase())
+                            )
+                            .sort((a, b) => a.order - b.order)
+                            .map((course, index) => (
+                              <Draggable
+                                key={course.id}
+                                draggableId={course.id.toString()}
+                                index={index}
+                              >
+                                {(provided, snapshot) => (
+                                  <div
+                                    ref={provided.innerRef}
+                                    {...provided.draggableProps}
+                                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                                      selectedCourse?.id === course.id
+                                        ? "border-blue-500 bg-blue-100"
+                                        : snapshot.isDragging
+                                        ? "border-blue-300 bg-blue-50 shadow-lg"
+                                        : "border-gray-200 hover:border-blue-300"
+                                    }`}
+                                    onClick={() => {
+                                      setSelectedCourse(course);
+                                      setCourseForm({
+                                        title: course.title || "",
+                                        description: course.description || "",
+                                        level_id:
+                                          course.level_id ||
+                                          selectedLevel?.id ||
+                                          "",
+                                          user_id: course.user_id || "",
+
+                                      });
+                                    }}
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <div>
+                                        <h4 className="text-lg font-semibold text-gray-800">
+                                          {course.title}
+                                        </h4>
+                                        <p className="text-sm text-gray-600">
+                                          Order: {course.order} •{" "}
+                                          {course.duration} hours
+                                        </p>
+                                      </div>
+                                      <div {...provided.dragHandleProps}>
+                                        <GripVertical className="h-5 w-5 text-gray-400" />
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </Draggable>
+                            ))}
+                          {provided.placeholder}
+                        </div>
+                      )}
+                    </Droppable>
                   <div className="flex space-x-4 pt-4">
                     <button
                       type="button"
@@ -1224,249 +1284,223 @@ const CourseBuilder = ({ userRole = "admin" }) => {
               </DragDropContext>
             </motion.div>
           )}
-          {currentStep === 4 && (
-            <motion.div
-              key="step4"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
-            >
-              <div className="text-center mb-6">
-                <Video className="h-12 w-12 text-red-600 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-gray-800">Add Videos</h2>
-                <p className="text-gray-600">
-                  Adding videos to:{" "}
-                  <span className="font-medium text-red-600">
-                    {selectedLesson?.title}
-                  </span>
-                </p>
-              </div>
 
-              <form onSubmit={handleVideoSubmit} className="space-y-6">
-                <DragDropContext onDragEnd={handleDragEnd}>
-                  <Droppable droppableId="video-forms">
-                    {(provided, snapshot) => (
-                      <div
-                        {...provided.droppableProps}
-                        ref={provided.innerRef}
-                        className={`space-y-4 transition-colors ${
-                          snapshot.isDraggingOver
-                            ? "bg-blue-50 rounded-lg p-4"
-                            : ""
-                        }`}
-                      >
-                        <AnimatePresence>
-                          {videoForms.map((form, index) => (
-                            <Draggable
-                              key={form.id}
-                              draggableId={form.id.toString()}
-                              index={index}
-                            >
-                              {(provided, snapshot) => (
+
+{/* ADD VIDEO FOR COURSES  */}
+    {currentStep === 4 && (
+        <motion.div
+            key="step4"
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -50 }}
+            className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 p-8"
+        >
+            <div className="text-center mb-8">
+            <Video className="h-12 w-12 text-red-600 mx-auto mb-4" />
+            <h2 className="text-3xl font-bold text-gray-800">Add Videos</h2>
+            <p className="text-gray-600 text-lg">
+                Adding videos to: <span className="font-semibold text-red-600">{selectedLesson?.title}</span>
+            </p>
+            </div>
+
+            <form onSubmit={handleVideoSubmit} className="space-y-10">
+            <DragDropContext onDragEnd={handleDragEnd}>
+                <Droppable droppableId="video-forms">
+                {(provided, snapshot) => (
+                    <div
+                    {...provided.droppableProps}
+                    ref={provided.innerRef}
+                    className={`space-y-6 transition-colors ${snapshot.isDraggingOver ? "bg-blue-50 rounded-lg p-4" : ""}`}
+                    >
+                    <AnimatePresence>
+                        {videoForms.map((form, index) => (
+                        <Draggable key={form.id} draggableId={form.id.toString()} index={index}>
+                            {(provided, snapshot) => {
+                            const previewUrl = useMemo(() => {
+                                if (form.video_file) {
+                                return URL.createObjectURL(form.video_file);
+                                }
+                                return form.video_url || null;
+                            }, [form.video_file, form.video_url]);
+
+                            useEffect(() => {
+                                return () => {
+                                if (form.video_file && previewUrl) {
+                                    URL.revokeObjectURL(previewUrl);
+                                }
+                                };
+                            }, [form.video_file, previewUrl]);
+
+                            return (
                                 <motion.div
-                                  ref={provided.innerRef}
-                                  {...provided.draggableProps}
-                                  initial={{ opacity: 0, y: 20 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: -20 }}
-                                  className={`p-6 border-2 border-dashed rounded-lg space-y-4 transition-all ${
-                                    snapshot.isDragging
-                                      ? "border-blue-400 bg-blue-50 shadow-lg rotate-1"
-                                      : "border-gray-200 bg-white"
-                                  }`}
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -20 }}
+                                className={`p-6 border-2 border-dashed rounded-2xl space-y-6 transition-all ${snapshot.isDragging ? "border-blue-400 bg-blue-50 shadow-lg rotate-1" : "border-gray-200 bg-white"}`}
                                 >
-                                  <div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between">
                                     <div className="flex items-center">
-                                      <div
+                                    <div
                                         {...provided.dragHandleProps}
                                         className="flex items-center cursor-move hover:bg-gray-100 rounded p-2 mr-3 transition-colors"
-                                      >
+                                    >
                                         <GripVertical className="h-5 w-5 text-gray-400" />
                                         <Move className="h-4 w-4 text-gray-400 ml-1" />
-                                      </div>
-                                      <span className="font-medium text-gray-700 text-lg">
+                                    </div>
+                                    <span className="font-semibold text-xl text-gray-800">
                                         Video {form.order}
                                         {snapshot.isDragging && (
-                                          <span className="ml-2 text-blue-600 text-sm">
-                                            (moving...)
-                                          </span>
+                                        <span className="ml-2 text-blue-600 text-sm">(moving...)</span>
                                         )}
-                                      </span>
+                                    </span>
                                     </div>
                                     {videoForms.length > 1 && (
-                                      <button
+                                    <button
                                         type="button"
                                         onClick={() => removeVideoForm(form.id)}
                                         className="text-red-500 hover:text-red-700 hover:bg-red-50 rounded p-2 transition-all"
-                                      >
+                                    >
                                         <Trash2 className="h-5 w-5" />
-                                      </button>
+                                    </button>
                                     )}
-                                  </div>
+                                </div>
 
-                                  <input
+                                <input
                                     type="text"
                                     placeholder="Video title"
                                     value={form.title}
-                                    onChange={(e) =>
-                                      updateVideoForm(
-                                        form.id,
-                                        "title",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                    onChange={(e) => updateVideoForm(form.id, "title", e.target.value)}
+                                    className="w-full p-4 border border-gray-200 rounded-lg text-lg font-medium focus:ring-2 focus:ring-red-500 focus:border-transparent"
                                     required
-                                  />
+                                />
 
-                                  {/* File Upload or URL Input */}
-                                  <div className="space-y-3">
+                                <div className="space-y-3">
                                     <div className="flex items-center justify-center w-full">
-                                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                          {form.video_file ? (
-                                            <video
-                                              src={URL.createObjectURL(
-                                                form.video_file
-                                              )}
-                                              controls
-                                              className="w-full h-48 rounded-lg object-cover mb-2 shadow"
-                                            />
-                                          ) : form.video_url ? (
-                                            <video
-                                              src={form.video_url}
-                                              controls
-                                              className="w-full h-48 rounded-lg object-cover mb-2 shadow"
-                                            />
-                                          ) : (
+                                    <label className="flex flex-col items-center justify-center w-full min-h-[350px] border-2 border-gray-300 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                                        <div className="flex flex-col items-center justify-center pt-6 pb-6 w-full">
+                                        {previewUrl ? (
                                             <>
-                                              <Upload className="w-8 h-8 mb-2 text-gray-400" />
-                                              <p className="mb-2 text-sm text-gray-500">
-                                                <span className="font-semibold">
-                                                  Click to upload video
-                                                </span>
-                                              </p>
-                                              <p className="text-xs text-gray-500">
-                                                MP4, AVI, MOV (MAX. 100MB)
-                                              </p>
+                                            <video
+                                                src={previewUrl}
+                                                controls
+                                                className="w-full h-[30rem] rounded-xl object-contain shadow bg-black"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => document.getElementById(`video-upload-${form.id}`)?.click()}
+                                                className="mt-4 text-sm text-blue-600 hover:underline"
+                                            >
+                                                Choose another video
+                                            </button>
                                             </>
-                                          )}
+                                        ) : (
+                                            <>
+                                            <Upload className="w-10 h-10 mb-3 text-gray-400" />
+                                            <p className="mb-2 text-base text-gray-600">
+                                                <span className="font-semibold">Click to upload video</span>
+                                            </p>
+                                            <p className="text-xs text-gray-500">MP4, AVI, MOV (MAX. 100MB)</p>
+                                            </>
+                                        )}
                                         </div>
                                         <input
-                                          type="file"
-                                          className="hidden"
-                                          accept="video/*"
-                                          onChange={(e) => {
+                                        id={`video-upload-${form.id}`}
+                                        type="file"
+                                        className="hidden"
+                                        accept="video/*"
+                                        onChange={(e) => {
                                             const file = e.target.files?.[0];
-                                            if (file)
-                                              handleFileUpload(form.id, file);
-                                          }}
+                                            if (file) handleFileUpload(form.id, file);
+                                        }}
                                         />
-                                      </label>
+                                    </label>
                                     </div>
 
-                                    {/* Upload Progress */}
                                     {uploadProgress[form.id] && (
-                                      <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div className="w-full bg-gray-200 rounded-full h-2">
                                         <div
-                                          className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                                          style={{
-                                            width: `${
-                                              uploadProgress[form.id]
-                                            }%`,
-                                          }}
+                                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                                        style={{ width: `${uploadProgress[form.id]}%` }}
                                         />
-                                      </div>
+                                    </div>
                                     )}
-                                  </div>
+                                </div>
 
-                                  <textarea
+                                <textarea
                                     placeholder="Video description"
                                     value={form.description}
-                                    onChange={(e) =>
-                                      updateVideoForm(
-                                        form.id,
-                                        "description",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent h-24 resize-none"
-                                  />
+                                    onChange={(e) => updateVideoForm(form.id, "description", e.target.value)}
+                                    className="w-full p-4 border border-gray-200 rounded-lg text-base focus:ring-2 focus:ring-red-500 focus:border-transparent min-h-[120px] resize-y"
+                                />
 
-                                  <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Duration (minutes)
-                                      </label>
-                                      <input
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Duration (minutes)</label>
+                                    <input
                                         type="number"
                                         value={form.duration_minutes}
-                                        onChange={(e) =>
-                                          updateVideoForm(
-                                            form.id,
-                                            "duration_minutes",
-                                            Number.parseInt(e.target.value) || 0
-                                          )
-                                        }
+                                        onChange={(e) => updateVideoForm(form.id, "duration_minutes", Number.parseInt(e.target.value) || 0)}
                                         className="w-full p-4 border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                                         min="0"
-                                      />
+                                    />
                                     </div>
                                     <div>
-                                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Position
-                                      </label>
-                                      <input
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Position</label>
+                                    <input
                                         type="number"
                                         value={form.order}
                                         readOnly
                                         className="w-full p-4 border border-gray-200 rounded-lg bg-gray-50 text-gray-600"
-                                      />
+                                    />
                                     </div>
-                                  </div>
+                                </div>
                                 </motion.div>
-                              )}
-                            </Draggable>
-                          ))}
-                        </AnimatePresence>
-                        {provided.placeholder}
-                      </div>
-                    )}
-                  </Droppable>
-                </DragDropContext>
+                            );
+                            }}
+                        </Draggable>
+                        ))}
+                    </AnimatePresence>
+                    {provided.placeholder}
+                    </div>
+                )}
+                </Droppable>
+            </DragDropContext>
 
-                <div className="flex space-x-4">
-                  <button
-                    type="button"
-                    onClick={addVideoForm}
-                    className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all flex items-center justify-center"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Another Video
-                  </button>
-                </div>
+            <div className="flex justify-center">
+                <button
+                type="button"
+                onClick={addVideoForm}
+                className="bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all flex items-center justify-center"
+                >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Another Video
+                </button>
+            </div>
 
-                <div className="flex space-x-4 pt-4">
-                  <button
-                    type="button"
-                    onClick={goToPrevStep}
-                    className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
-                  >
-                    <ChevronLeft className="h-4 w-4 inline mr-2" />
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 bg-gradient-to-r from-red-600 to-pink-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center"
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    Complete Course
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          )}
+            <div className="flex space-x-4 pt-4">
+                <button
+                type="button"
+                onClick={goToPrevStep}
+                className="flex-1 bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-200 transition-all"
+                >
+                <ChevronLeft className="h-4 w-4 inline mr-2" />
+                Back
+                </button>
+                <button
+                type="submit"
+                className="flex-1 bg-gradient-to-r from-red-600 to-pink-500 text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center"
+                >
+                <Save className="h-4 w-4 mr-2" />
+                Complete Course
+                </button>
+            </div>
+            </form>
+        </motion.div>
+    )}
+
+
         </AnimatePresence>
       </div>
     </div>

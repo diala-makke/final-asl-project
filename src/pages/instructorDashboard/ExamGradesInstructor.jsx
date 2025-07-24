@@ -17,7 +17,7 @@ import NavbarInstructor from "../../components/instructorComponent/NavbarInstruc
 import { AuthContext } from "../../context/AuthContext";
 
 const ExamGradesAdmin = () => {
-  const {user} = useContext(AuthContext)
+  const { user } = useContext(AuthContext);
   const [submissions, setSubmissions] = useState([]);
   const [filteredSubmissions, setFilteredSubmissions] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -37,6 +37,7 @@ const ExamGradesAdmin = () => {
         const instructorExams = allSubmissions.filter(
           (exam) => exam.instructor_id === user.id
         );
+
         // Group submissions by student and exam
         const submissionsByStudent = {};
 
@@ -155,7 +156,29 @@ const ExamGradesAdmin = () => {
     };
 
     fetchMergedSubmissions();
-  }, []);
+  }, [user.id]);
+
+  const handleUpdateGrade = async (studentId, examId, newGrade) => {
+    try {
+      const response = await examAPI.updateStudentGrade(examId, studentId, {
+        grade: newGrade,
+      });
+
+      // Update the local state with the new grade
+      setSubmissions((prevSubmissions) =>
+        prevSubmissions.map((sub) =>
+          sub.studentId === studentId && sub.examId === examId
+            ? { ...sub, calculatedScore: newGrade }
+            : sub
+        )
+      );
+
+      return response.data;
+    } catch (error) {
+      console.error("Error updating grade:", error);
+      throw error;
+    }
+  };
 
   // Filter and search submissions
   useEffect(() => {
@@ -393,18 +416,32 @@ const ExamGradesAdmin = () => {
                                     />
                                   </div>
                                   <div className="ml-4">
-                                    <div
-                                      className={`text-sm font-bold ${
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max="100"
+                                      value={submission.calculatedScore}
+                                      onChange={(e) => {
+                                        const newGrade = parseInt(
+                                          e.target.value
+                                        );
+                                        if (!isNaN(newGrade)) {
+                                          handleUpdateGrade(
+                                            submission.studentId,
+                                            submission.examId,
+                                            newGrade
+                                          );
+                                        }
+                                      }}
+                                      className={`w-16 p-1 border rounded ${
                                         submission.calculatedScore >= 70
-                                          ? "text-green-600"
+                                          ? "border-green-300"
                                           : submission.calculatedScore >= 50
-                                          ? "text-yellow-600"
-                                          : "text-red-600"
+                                          ? "border-yellow-300"
+                                          : "border-red-300"
                                       }`}
-                                    >
-                                      {submission.calculatedScore}%
-                                    </div>
-                                   
+                                    />
+                                    <span className="ml-1">%</span>
                                   </div>
                                 </>
                               )}

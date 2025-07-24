@@ -145,8 +145,8 @@ import { userAPI } from "../../api";
         >
           <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl border border-white/50 p-6 text-center">
             <Users className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-gray-800">{userData?.totalStudents || 0}</p>
-            <p className="text-sm text-gray-600">Total Students</p>
+              <p className="text-2xl font-bold text-gray-800">{userData?.totalLessons || 0}</p>
+            <p className="text-sm text-gray-600">Total Lessons</p>
           </div>
           <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-xl border border-white/50 p-6 text-center">
             <BookOpen className="h-8 w-8 text-pink-600 mx-auto mb-2" />
@@ -666,8 +666,9 @@ const handleImageDelete = async () => {
       await changePassword({
         current_password: formData.currentPassword,
         new_password: formData.newPassword,
-        confirm_password: formData.confirmPassword,
+        new_password_confirmation: formData.confirmPassword,  
       });
+
       setSuccess("Password changed successfully!");
       setFormData(prev => ({
         ...prev,

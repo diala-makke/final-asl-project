@@ -43,7 +43,7 @@ const ExamPlayer = ({ examId, showCertificate }) => {
 
       if (result.data) {
         setHasPreviousSubmission(true);
-        setScore(result.data.score);
+        setScore(Number(result.data.score));
         setLevelId(result.data.level_id);
         return true;
       }
@@ -267,7 +267,7 @@ const ExamPlayer = ({ examId, showCertificate }) => {
       const gradingResponse = await examAPI.gradeStudent(examId, user.id);
       console.log(gradingResponse);
       
-      setScore(gradingResponse.data.score);
+      setScore(Number(gradingResponse.data.score));
       setUserLevel(gradingResponse.data.level);
       const levelIdFromGrade = gradingResponse.data.level_id;
       setLevelId(levelIdFromGrade);

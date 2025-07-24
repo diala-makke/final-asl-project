@@ -307,15 +307,24 @@ console.log("Full URL:", `${import.meta.env.VITE_BACKEND_URL}/storage/${user?.pr
                   className="flex items-center space-x-1 sm:space-x-2 bg-gradient-to-r from-purple-100 to-pink-100 hover:from-purple-200 hover:to-pink-200 rounded-full p-1 sm:p-2 transition-all"
                 >
 
-                <img
-                  src={
-                    user?.profile_image
-                      ? `${BACKEND_URL}/storage/${user.profile_image}`
-                      : "/placeholder.svg"
-                  }
-                  alt={user?.name || "User"}
-                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
-                />
+               {user?.profile_image ? (
+                        <img
+                          src={`${BACKEND_URL}/storage/${user.profile_image}`}
+                          alt={user?.name || "User"}
+                          className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white text-sm font-semibold">
+                          {user?.name
+                            ? user.name
+                                .split(" ")
+                                .map((n) => n[0])
+                                .join("")
+                                .substring(0, 2)
+                                .toUpperCase()
+                            : "U"}
+                        </div>
+                      )}
 
 
                   <span className="hidden sm:inline-block font-medium text-gray-700 text-sm max-w-[150px] truncate">

@@ -69,7 +69,9 @@ import PaymentFailed from "./components/common/PaymenFailed";
 import LessonDetailAdmin from "./pages/adminDashboard/LessonDetailAdmin";
 import AdminRatingsPage from "./pages/adminDashboard/AdminRatingsPage";
 import LessonDetailInstructor from "./pages/instructorDashboard/LessonDetailInstructor";
-
+import InstructorRatingsPage from "./pages/instructorDashboard/InstructorRatingsPage";
+import StudentProgressAdmin from "./pages/adminDashboard/StudentProgressAdmin";
+import InstructorStudentProgress from "./pages/instructorDashboard/InstructorStudentProgress";
 
 
 
@@ -182,6 +184,14 @@ const AppContent = () => {
   }
 />
 
+<Route 
+  path="/admin/student-progress" 
+  element={
+    <ProtectedRoutes allowedRoles={["admin"]}>
+      <StudentProgressAdmin />
+    </ProtectedRoutes>
+  }
+/>
           {/* Instructor */}
           <Route path="/instructor/dashboard" element={<ProtectedRoutes allowedRoles={["instructor"]}><DashboardInstructor /></ProtectedRoutes>} />
           <Route path="/instructor/announcements" element={<ProtectedRoutes allowedRoles={["instructor"]}><AnnouncementInstructor /></ProtectedRoutes>} />
@@ -205,13 +215,13 @@ const AppContent = () => {
             }
           />
           <Route 
-  path="/instructor/courses/:courseId/lessons/:lessonId" 
-  element={
-    <ProtectedRoutes allowedRoles={["instructor"]}>
-      <LessonDetailInstructor />
-    </ProtectedRoutes>
-  }
-/>
+            path="/instructor/courses/:courseId/lessons/:lessonId" 
+            element={
+              <ProtectedRoutes allowedRoles={["instructor"]}>
+                <LessonDetailInstructor />
+              </ProtectedRoutes>
+            }
+          />
           <Route 
             path="/instructor/courses/:courseId/lessons/:lessonId/video/:videoId" 
             element={
@@ -220,7 +230,22 @@ const AppContent = () => {
               </ProtectedRoutes>
             }
           />
-
+      <Route 
+        path="/instructor/ratings" 
+        element={
+          <ProtectedRoutes allowedRoles={["instructor"]}>
+            <InstructorRatingsPage />
+          </ProtectedRoutes>
+        }
+      />
+      <Route 
+  path="/instructor/student-progress" 
+  element={
+    <ProtectedRoutes allowedRoles={["instructor"]}>
+      <InstructorStudentProgress />
+    </ProtectedRoutes>
+  }
+/>
 
         </Routes>
       </div>

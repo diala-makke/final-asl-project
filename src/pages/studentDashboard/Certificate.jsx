@@ -42,10 +42,19 @@ const fetchCertificates = async () => {
   } finally {
     setLoading(false);
   }
+
+
 };
 
+
+
 const handleDownload = (filename, certificateId) => {
-const url = `http://127.0.0.1:8000/storage/certificates/${filename}`;
+  if (!filename) {
+    alert("Certificate path is missing or invalid.");
+    return;
+  }
+
+  const url = `http://127.0.0.1:8000/storage/certificates/${filename}`;
   const link = document.createElement("a");
   link.href = url;
   link.setAttribute("download", `LSL_Certificate_${certificateId}.pdf`);
@@ -154,34 +163,39 @@ const url = `http://127.0.0.1:8000/storage/certificates/${filename}`;
                 <td className="py-2 px-4 text-sm">{certificate.id}</td>
                 {/* <td className="py-2 px-4 text-sm">{certificate.user_id}</td> */}
                 <td className="py-2 px-4 text-sm">{certificate.level_id}</td>
-                <td className="py-2 px-4 text-sm">
-                 <button
-                    onClick={() => {
-                      const url = `http://127.0.0.1:8000/storage/certificates/${certificate.certificate_path.replace("certificates/", "")}`;
-                      setModalCertificateUrl(url);
-                    }}
-                    className="text-blue-600 underline"
-                  >
-                    View
-                  </button>
+               <td className="py-2 px-4 text-sm">
+                      <button
+                        onClick={() => {
+                          const filename = certificate.certificate_url?.replace("/storage/certificates/", "");
+                          if (!filename) {
+                            alert("Certificate path is missing or invalid.");
+                            return;
+                          }
+                          const url = `http://127.0.0.1:8000/storage/certificates/${filename}`;
+                          setModalCertificateUrl(url);
+                        }}
+                        className="text-blue-600 underline"
+                      >
+                        View
+                      </button>
+                    </td>
 
-
-                </td>
               <td className="py-2 px-4 text-sm">{certificate.issued_at || "—"}</td>
                 <td className="py-2 px-4 text-sm flex space-x-4">
-               <button
+                      <button
                         onClick={() => {
-                          if (certificate.certificate_path) {
-                            const filename = certificate.certificate_path.replace("certificates/", "");
-                            handleDownload(filename, certificate.id);
-                          } else {
+                          const filename = certificate.certificate_url?.replace("/storage/certificates/", "");
+                          if (!filename) {
                             alert("Certificate file not available.");
+                            return;
                           }
+                          handleDownload(filename, certificate.level_id);
                         }}
                         className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
                       >
                         Download
                       </button>
+
                   <button onClick={() => handleShare(certificate.id)} className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">
                     Share
                   </button>

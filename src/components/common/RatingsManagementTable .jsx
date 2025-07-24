@@ -17,10 +17,7 @@ import {
 } from "lucide-react"
 
 const RatingsManagementTable = ({
-  ratings = [],
-  videos = [],
-  users = [],
-  onDeleteRating,
+    ratings, videos, users, onDeleteRating, currentUserId
 }) => {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedVideo, setSelectedVideo] = useState("")

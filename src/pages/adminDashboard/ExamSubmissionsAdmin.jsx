@@ -154,6 +154,28 @@ const ExamSubmissionsAdmin = () => {
     fetchMergedSubmissions();
   }, []);
 
+  const handleUpdateGrade = async (studentId, examId, newGrade) => {
+    try {
+      const response = await examAPI.updateStudentGrade(examId, studentId, {
+        grade: newGrade,
+      });
+
+      // Update the local state with the new grade
+      setSubmissions((prevSubmissions) =>
+        prevSubmissions.map((sub) =>
+          sub.studentId === studentId && sub.examId === examId
+            ? { ...sub, calculatedScore: newGrade }
+            : sub
+        )
+      );
+
+      return response.data;
+    } catch (error) {
+      console.error("Error updating grade:", error);
+      throw error;
+    }
+  };
+
   // Filter and search submissions
   useEffect(() => {
     let filtered = [...submissions];
@@ -390,23 +412,37 @@ const ExamSubmissionsAdmin = () => {
                                     />
                                   </div>
                                   <div className="ml-4">
-                                    <div
-                                      className={`text-sm font-bold ${
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max="100"
+                                      value={submission.calculatedScore}
+                                      onChange={(e) => {
+                                        const newGrade = parseInt(
+                                          e.target.value
+                                        );
+                                        if (!isNaN(newGrade)) {
+                                          handleUpdateGrade(
+                                            submission.studentId,
+                                            submission.examId,
+                                            newGrade
+                                          );
+                                        }
+                                      }}
+                                      className={`w-16 p-1 border rounded ${
                                         submission.calculatedScore >= 70
-                                          ? "text-green-600"
+                                          ? "border-green-300"
                                           : submission.calculatedScore >= 50
-                                          ? "text-yellow-600"
-                                          : "text-red-600"
+                                          ? "border-yellow-300"
+                                          : "border-red-300"
                                       }`}
-                                    >
-                                      {submission.calculatedScore}%
-                                    </div>
-                                   
+                                    />
+                                    <span className="ml-1">%</span>
                                   </div>
                                 </>
                               )}
                             </div>
-                          </td>
+                          </td>{" "}
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
                               <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">

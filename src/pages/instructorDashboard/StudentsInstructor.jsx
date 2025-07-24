@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
- // eslint-disable-next-line no-unused-vars
-import { AnimatePresence, motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import {
   Search,
   Filter,
@@ -19,6 +18,8 @@ import {
   MessageSquare,
   Award,
   Target,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react"
 import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
 
@@ -32,187 +33,55 @@ const StudentsInstructor = () => {
   const [sortBy, setSortBy] = useState("progress")
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({})
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    perPage: 10,
+    total: 0,
+    lastPage: 1,
+  })
 
   useEffect(() => {
     const fetchStudents = async () => {
       setLoading(true)
-      // Mock API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      try {
+        const response = await fetch(
+          `/api/instructor/students/progress?page=${pagination.currentPage}&per_page=${pagination.perPage}&search=${searchTerm}`
+        )
+        const data = await response.json()
+        
+        setStudents(data.data)
+        setFilteredStudents(data.data)
+        setPagination(prev => ({
+          ...prev,
+          total: data.meta.total,
+          lastPage: data.meta.last_page,
+        }))
 
-      const mockStudents = [
-        {
-          id: 1,
-          name: "Ahmad Khalil",
-          email: "ahmad.khalil@example.com",
-          avatar: "/placeholder.svg?height=40&width=40",
-          enrolledCourses: ["Basic LSL Greetings", "Family Signs"],
-          totalProgress: 85,
-          currentCourse: "Basic LSL Greetings",
-          currentLesson: "Greeting Variations",
-          timeSpent: 24.5,
-          lastActive: "2 hours ago",
-          completedLessons: 17,
-          totalLessons: 20,
-          quizScores: [95, 88, 92, 87],
-          averageScore: 90.5,
-          streak: 7,
-          status: "active",
-          joinDate: "2024-01-10",
-          certificates: 1,
-          engagement: 92,
-          weeklyProgress: [10, 15, 20, 12, 18, 25, 15],
-          strugglingAreas: ["Complex Greetings"],
-          strengths: ["Basic Signs", "Finger Spelling"],
-        },
-        {
-          id: 2,
-          name: "Sarah Ahmed",
-          email: "sarah.ahmed@example.com",
-          avatar: "/placeholder.svg?height=40&width=40",
-          enrolledCourses: ["Basic LSL Greetings"],
-          totalProgress: 45,
-          currentCourse: "Basic LSL Greetings",
-          currentLesson: "How are you?",
-          timeSpent: 12.3,
-          lastActive: "1 day ago",
-          completedLessons: 9,
-          totalLessons: 20,
-          quizScores: [78, 82, 75, 80],
-          averageScore: 78.8,
-          streak: 3,
-          status: "struggling",
-          joinDate: "2024-01-15",
-          certificates: 0,
-          engagement: 65,
-          weeklyProgress: [5, 8, 12, 6, 10, 8, 4],
-          strugglingAreas: ["Greeting Variations", "Complex Phrases"],
-          strengths: ["Basic Hello Signs"],
-        },
-        {
-          id: 3,
-          name: "Omar Hassan",
-          email: "omar.hassan@example.com",
-          avatar: "/placeholder.svg?height=40&width=40",
-          enrolledCourses: ["Basic LSL Greetings", "Family Signs", "Daily Activities"],
-          totalProgress: 72,
-          currentCourse: "Family Signs",
-          currentLesson: "Parents and Siblings",
-          timeSpent: 31.2,
-          lastActive: "5 hours ago",
-          completedLessons: 28,
-          totalLessons: 45,
-          quizScores: [85, 90, 88, 92, 87],
-          averageScore: 88.4,
-          streak: 12,
-          status: "active",
-          joinDate: "2024-01-08",
-          certificates: 1,
-          engagement: 88,
-          weeklyProgress: [15, 18, 22, 20, 25, 28, 20],
-          strugglingAreas: ["Extended Family Terms"],
-          strengths: ["Basic Family Signs", "Relationships"],
-        },
-        {
-          id: 4,
-          name: "Layla Mansour",
-          email: "layla.mansour@example.com",
-          avatar: "/placeholder.svg?height=40&width=40",
-          enrolledCourses: ["Basic LSL Greetings"],
-          totalProgress: 25,
-          currentCourse: "Basic LSL Greetings",
-          currentLesson: "Basic Hello Signs",
-          timeSpent: 6.8,
-          lastActive: "3 days ago",
-          completedLessons: 5,
-          totalLessons: 20,
-          quizScores: [65, 70, 68],
-          averageScore: 67.7,
-          streak: 0,
-          status: "at-risk",
-          joinDate: "2024-01-20",
-          certificates: 0,
-          engagement: 35,
-          weeklyProgress: [3, 5, 2, 4, 1, 0, 2],
-          strugglingAreas: ["Basic Hello Signs", "Sign Formation"],
-          strengths: ["Motivation", "Attendance"],
-        },
-        {
-          id: 5,
-          name: "Maya Habib",
-          email: "maya.habib@example.com",
-          avatar: "/placeholder.svg?height=40&width=40",
-          enrolledCourses: ["Basic LSL Greetings", "Family Signs"],
-          totalProgress: 95,
-          currentCourse: "Family Signs",
-          currentLesson: "Course Complete",
-          timeSpent: 28.7,
-          lastActive: "1 hour ago",
-          completedLessons: 38,
-          totalLessons: 40,
-          quizScores: [98, 95, 97, 96, 94],
-          averageScore: 96,
-          streak: 15,
-          status: "excellent",
-          joinDate: "2024-01-05",
-          certificates: 2,
-          engagement: 98,
-          weeklyProgress: [20, 25, 30, 28, 32, 35, 30],
-          strugglingAreas: [],
-          strengths: ["All Areas", "Quick Learner", "Consistent Practice"],
-        },
-      ]
+        // Calculate stats
+        const totalStudents = data.meta.total
+        const activeStudents = data.data.filter(s => s.status === 'active' || s.status === 'excellent').length
+        const strugglingStudents = data.data.filter(s => s.status === 'struggling' || s.status === 'at-risk').length
+        const averageProgress = data.data.reduce((acc, s) => acc + s.totalProgress, 0) / data.data.length
+        const averageEngagement = data.data.reduce((acc, s) => acc + s.engagement, 0) / data.data.length
+        const totalHoursSpent = data.data.reduce((acc, s) => acc + s.timeSpent, 0)
 
-      const mockStats = {
-        totalStudents: mockStudents.length,
-        activeStudents: mockStudents.filter((s) => s.status === "active" || s.status === "excellent").length,
-        strugglingStudents: mockStudents.filter((s) => s.status === "struggling" || s.status === "at-risk").length,
-        averageProgress: Math.round(mockStudents.reduce((acc, s) => acc + s.totalProgress, 0) / mockStudents.length),
-        averageEngagement: Math.round(mockStudents.reduce((acc, s) => acc + s.engagement, 0) / mockStudents.length),
-        totalHoursSpent: mockStudents.reduce((acc, s) => acc + s.timeSpent, 0),
+        setStats({
+          totalStudents,
+          activeStudents,
+          strugglingStudents,
+          averageProgress: Math.round(averageProgress),
+          averageEngagement: Math.round(averageEngagement),
+          totalHoursSpent: parseFloat(totalHoursSpent.toFixed(1)),
+        })
+      } catch (error) {
+        console.error('Error fetching students:', error)
+      } finally {
+        setLoading(false)
       }
-
-      setStudents(mockStudents)
-      setFilteredStudents(mockStudents)
-      setStats(mockStats)
-      setLoading(false)
     }
 
     fetchStudents()
-  }, [])
-
-  // Filter and search students
-  useEffect(() => {
-    const filtered = students.filter((student) => {
-      const matchesSearch =
-        student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.email.toLowerCase().includes(searchTerm.toLowerCase())
-
-      const matchesCourse = selectedCourse === "" || student.enrolledCourses.includes(selectedCourse)
-      const matchesStatus = selectedStatus === "" || student.status === selectedStatus
-
-      return matchesSearch && matchesCourse && matchesStatus
-    })
-
-    // Sort students
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "progress":
-          return b.totalProgress - a.totalProgress
-        case "engagement":
-          return b.engagement - a.engagement
-        case "timeSpent":
-          return b.timeSpent - a.timeSpent
-        case "lastActive":
-          return new Date(b.lastActive) - new Date(a.lastActive)
-        case "name":
-          return a.name.localeCompare(b.name)
-        default:
-          return 0
-      }
-    })
-
-    setFilteredStudents(filtered)
-  }, [students, searchTerm, selectedCourse, selectedStatus, sortBy])
+  }, [pagination.currentPage, pagination.perPage, searchTerm])
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -250,6 +119,13 @@ const StudentsInstructor = () => {
 
   const handleMessageStudent = (studentId) => {
     navigate(`/instructor/chat?student=${studentId}`)
+  }
+
+  const handlePageChange = (newPage) => {
+    setPagination(prev => ({
+      ...prev,
+      currentPage: Math.max(1, Math.min(pagination.lastPage, newPage))
+    }))
   }
 
   if (loading) {
@@ -356,69 +232,25 @@ const StudentsInstructor = () => {
             </motion.div>
           </div>
 
-          {/* Filters and Search */}
+          {/* Search */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
             className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50 shadow-lg mb-8"
           >
-            <div className="flex flex-col lg:flex-row gap-4">
-              {/* Search */}
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                <input
-                  type="text"
-                  placeholder="Search students by name or email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
-                />
-              </div>
-
-              {/* Course Filter */}
-              <div className="relative min-w-[200px]">
-                <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                <select
-                  value={selectedCourse}
-                  onChange={(e) => setSelectedCourse(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
-                >
-                  <option value="">All Courses</option>
-                  <option value="Basic LSL Greetings">Basic LSL Greetings</option>
-                  <option value="Family Signs">Family Signs</option>
-                  <option value="Daily Activities">Daily Activities</option>
-                </select>
-              </div>
-
-              {/* Status Filter */}
-              <div className="relative min-w-[150px]">
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
-                >
-                  <option value="">All Status</option>
-                  <option value="excellent">Excellent</option>
-                  <option value="active">Active</option>
-                  <option value="struggling">Struggling</option>
-                  <option value="at-risk">At Risk</option>
-                </select>
-              </div>
-
-              {/* Sort By */}
-              <div className="relative min-w-[150px]">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
-                >
-                  <option value="progress">Progress</option>
-                  <option value="engagement">Engagement</option>
-                  <option value="timeSpent">Time Spent</option>
-                  <option value="name">Name</option>
-                </select>
-              </div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <input
+                type="text"
+                placeholder="Search students by name or email..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value)
+                  setPagination(prev => ({ ...prev, currentPage: 1 }))
+                }}
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
+              />
             </div>
           </motion.div>
 
@@ -476,14 +308,14 @@ const StudentsInstructor = () => {
                         <Clock className="h-4 w-4 text-blue-600 mr-1" />
                         <span className="text-sm font-medium text-blue-600">Time</span>
                       </div>
-                      <p className="text-lg font-bold text-gray-800">{student.timeSpent}h</p>
+                      <p className="text-lg font-bold text-gray-800">{student.timeSpent.toFixed(1)}h</p>
                     </div>
                     <div className="text-center p-3 bg-green-50 rounded-lg">
                       <div className="flex items-center justify-center mb-1">
                         <Star className="h-4 w-4 text-green-600 mr-1" />
-                        <span className="text-sm font-medium text-green-600">Score</span>
+                        <span className="text-sm font-medium text-green-600">Engagement</span>
                       </div>
-                      <p className="text-lg font-bold text-gray-800">{student.averageScore.toFixed(1)}</p>
+                      <p className="text-lg font-bold text-gray-800">{student.engagement}%</p>
                     </div>
                   </div>
 
@@ -493,28 +325,12 @@ const StudentsInstructor = () => {
                       <BookOpen className="h-4 w-4 text-gray-600" />
                       <span className="text-sm font-medium text-gray-600">Current Course</span>
                     </div>
-                    <p className="font-semibold text-gray-800">{student.currentCourse}</p>
-                    <p className="text-sm text-gray-600">{student.currentLesson}</p>
-                  </div>
-
-                  {/* Engagement Score */}
-                  <div className="mb-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600">Engagement</span>
-                      <span className="text-sm font-bold text-gray-800">{student.engagement}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          student.engagement >= 80
-                            ? "bg-gradient-to-r from-green-500 to-emerald-500"
-                            : student.engagement >= 60
-                              ? "bg-gradient-to-r from-yellow-500 to-orange-500"
-                              : "bg-gradient-to-r from-red-500 to-pink-500"
-                        }`}
-                        style={{ width: `${student.engagement}%` }}
-                      />
-                    </div>
+                    <p className="font-semibold text-gray-800">
+                      {student.courses[0]?.course_title || 'No active course'}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      {student.courses[0]?.current_lesson || 'Not started'}
+                    </p>
                   </div>
 
                   {/* Action Buttons */}
@@ -555,6 +371,58 @@ const StudentsInstructor = () => {
               <h3 className="text-lg font-medium text-gray-800 mb-2">No students found</h3>
               <p className="text-gray-500">Try adjusting your search or filters</p>
             </motion.div>
+          )}
+
+          {/* Pagination */}
+          {filteredStudents.length > 0 && (
+            <div className="flex justify-center mt-8">
+              <div className="flex items-center space-x-4">
+                <button
+                  onClick={() => handlePageChange(pagination.currentPage - 1)}
+                  disabled={pagination.currentPage === 1}
+                  className={`p-2 rounded-lg ${pagination.currentPage === 1 ? 'bg-gray-200 text-gray-400' : 'bg-blue-100 text-blue-600 hover:bg-blue-200'}`}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                
+                <div className="flex items-center space-x-2">
+                  {Array.from({ length: Math.min(5, pagination.lastPage) }, (_, i) => {
+                    let pageNum
+                    if (pagination.lastPage <= 5) {
+                      pageNum = i + 1
+                    } else if (pagination.currentPage <= 3) {
+                      pageNum = i + 1
+                    } else if (pagination.currentPage >= pagination.lastPage - 2) {
+                      pageNum = pagination.lastPage - 4 + i
+                    } else {
+                      pageNum = pagination.currentPage - 2 + i
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          pageNum === pagination.currentPage
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <button
+                  onClick={() => handlePageChange(pagination.currentPage + 1)}
+                  disabled={pagination.currentPage === pagination.lastPage}
+                  className={`p-2 rounded-lg ${pagination.currentPage === pagination.lastPage ? 'bg-gray-200 text-gray-400' : 'bg-blue-100 text-blue-600 hover:bg-blue-200'}`}
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>

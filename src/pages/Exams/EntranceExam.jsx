@@ -274,7 +274,7 @@ const EntranceExam = () => {
       console.log(res);
 
       const gradingResponse = await examAPI.gradeStudent(examId, user.id);
-      setScore(gradingResponse.data.score);
+      setScore(Number(gradingResponse.data.score));
       setUserLevel(gradingResponse.data.level);
 
       setCurrentScreen("results");
