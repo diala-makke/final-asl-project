@@ -364,22 +364,22 @@ console.log("Full URL:", `${import.meta.env.VITE_BACKEND_URL}/storage/${user?.pr
                           <User className="h-4 w-4 mr-3" />
                           My Profile
                         </Link>
-                        <Link
+                        {/* <Link
                           to="/student/settings"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-600 transition-colors"
                           onClick={() => setShowProfileMenu(false)}
                         >
                           <Settings className="h-4 w-4 mr-3" />
                           Settings
-                        </Link>
-                        <Link
+                        </Link> */}
+                        {/* <Link
                           to="/student/achievements"
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-600 transition-colors"
                           onClick={() => setShowProfileMenu(false)}
                         >
                           <Trophy className="h-4 w-4 mr-3" />
                           Achievements
-                        </Link>
+                        </Link> */}
                       </div>
 
                       <div className="border-t border-gray-100 py-1">

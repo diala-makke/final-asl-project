@@ -287,27 +287,28 @@ for (const key in submissionGroups) {
   }
 }
 
-const averageScore = gradedResults.length
-  ? Math.round(gradedResults.reduce((sum, r) => sum + r.score, 0) / gradedResults.length)
+const averageScore = gradedResults.length > 0 
+  ? Math.round(gradedResults.reduce((sum, r) => sum + Number(r.score), 0) / gradedResults.length)
   : 0;
 
 const totalSubmissions = gradedResults.length;
 
+console.log({averageScore, gradedResults , totalSubmissions});
+
 
   
-console.log("✅ Submissions fetched:", submissions);
-console.log("✅ Questions fetched:", allQuestions);
+console.log(" Submissions fetched:", submissions);
+console.log(" Questions fetched:", allQuestions);
 
 const recentSubmissions = submissions
   .slice(-5)
-  .map((s) => ({
+  .map((s,i) => ({
     examName: exams.find((e) => e.id === s.exam_id)?.name || "Unknown",
-    studentName: `ID ${s.student_id}`, // You may enhance with actual names later
-    score: s.manual_score || 0,
-    status: (s.manual_score || 0) >= 50 ? "passed" : "failed",
-    date: s.created_at?.slice(0, 10),
+    studentName: `ID ${s.student_id}`, 
+    score: gradedResults[i].score || 0,
+    status: (gradedResults[i].score || 0) >= 50 ? "passed" : "failed",
+    date: exams.find((e) => e.id === s.exam_id)?.created_at?.slice(0, 10),
   }));
-
 
     const totalUsers = users.length;
     const activeUsers = users.filter((user) => user.role_id !== 3).length;
