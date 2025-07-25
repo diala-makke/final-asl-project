@@ -22,7 +22,6 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react"
-
 const UserManagementTable = ({
   users = [],
   onAddUser,
@@ -38,6 +37,7 @@ const UserManagementTable = ({
   const [editingUser, setEditingUser] = useState(null)
   const [selectedRole, setSelectedRole] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
+    const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000";
   const [usersPerPage] = useState(10)
   const [formData, setFormData] = useState({
     name: "",
@@ -273,16 +273,26 @@ const UserManagementTable = ({
                         <span className="text-sm font-medium text-gray-600">#{user.id}</span>
                       </td>
 
-                      <td className="py-4 px-6">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center flex-shrink-0">
-                            <User className="h-5 w-5 text-white" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-gray-800 truncate">{user.name}</p>
-                          </div>
+                     <td className="py-4 px-6">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                          {user.profile_image ? (
+                            <img
+                              src={`${BACKEND_URL}/storage/${user.profile_image}`}
+                              alt={user.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                              <User className="h-5 w-5 text-white" />
+                            </div>
+                          )}
                         </div>
-                      </td>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-gray-800 truncate">{user.name}</p>
+                        </div>
+                      </div>
+                    </td>
 
                       <td className="py-4 px-6">
                         <div className="flex items-center space-x-2">

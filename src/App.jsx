@@ -30,7 +30,6 @@ import CourseDetailStudent from "./pages/studentDashboard/CourseDetailStudent";
 import LevelExam from "./pages/studentDashboard/LevelExam";
 import Certificate from "./pages/studentDashboard/Certificate";
 import ProfileStudent from "./components/studentComponent/ProfileStudent";
-import AnnouncementsStudent from "./components/studentComponent/AnnouncementsStudent";
 // import ChatStudent from "./pages/studentDashboard/ChatStudent";
 import LessonsPage from "./pages/studentDashboard/LessonPage";
 
@@ -72,6 +71,8 @@ import LessonDetailInstructor from "./pages/instructorDashboard/LessonDetailInst
 import InstructorRatingsPage from "./pages/instructorDashboard/InstructorRatingsPage";
 import StudentProgressAdmin from "./pages/adminDashboard/StudentProgressAdmin";
 import InstructorStudentProgress from "./pages/instructorDashboard/InstructorStudentProgress";
+import AnnoucementsInstructorCreate from "./pages/instructorDashboard/AnnouncementsInstructorCreate";
+import AnnouncementsStudent from "./pages/studentDashboard/AnnouncementsStudent";
 
 
 
@@ -243,6 +244,14 @@ const AppContent = () => {
   element={
     <ProtectedRoutes allowedRoles={["instructor"]}>
       <InstructorStudentProgress />
+    </ProtectedRoutes>
+  }
+/>
+<Route 
+  path="/instructor/create-announcements" 
+  element={
+    <ProtectedRoutes allowedRoles={["instructor"]}>
+      <AnnoucementsInstructorCreate />
     </ProtectedRoutes>
   }
 />

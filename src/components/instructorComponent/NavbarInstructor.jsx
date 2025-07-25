@@ -41,6 +41,7 @@ const NavbarInstructor = () => {
       { name: "Student Progress", path: "/instructor/student-progress", icon: BarChart2 }, 
     { name: "Messages", path: "/instructor/chat", icon: MessageSquare },
     { name: "Announcements", path: "/instructor/announcements", icon: Bell },
+    { name: "Create Announcements", path: "/instructor/create-announcements", icon: Bell },
     { name: "Ratings", path: "/instructor/ratings", icon: Star },
   ]
 

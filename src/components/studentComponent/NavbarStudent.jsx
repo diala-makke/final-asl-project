@@ -159,7 +159,7 @@ console.log("Full URL:", `${import.meta.env.VITE_BACKEND_URL}/storage/${user?.pr
     { name: "Dashboard", path: "/student/dashboard", icon: BookOpen },
     { name: "Levels", path: "/student/levels", icon: Layers },
     // { name: "Practice", path: "/student/practice", icon: BookOpen },
-    // { name: "Announcements", path: "/student/announcements", icon: Bell },
+    { name: "Announcements", path: "/student/announcements", icon: Bell },
     // { name: "Dictionary", path: "/student/dictionary", icon: Search },
     // { icon: MessageCircle, name: "Chat", path: "/student/chat" },
     // { name: "Exam Level", path: "/student/exam/:levelId", icon: Search },

@@ -29,23 +29,27 @@ const UsersAdmin = () => {
     fetchLevels();
   }, []);
 
-  const fetchUsers = async () => {
-    try {
-      const response = await userAPI.getAllUsers();
-      const fetchedUsers = response.data;
+ const fetchUsers = async () => {
+  try {
+    const response = await userAPI.getAllUsers();
+    const allUsers = response.data;
 
-      setUsers(fetchedUsers);
+    const filteredUsers = allUsers.filter((user) => user.role_id !== 1);
 
-      const totalUsers = fetchedUsers.length;
-      const totalAdmins = fetchedUsers.filter((user) => user.role_id === 1).length;
-      const totalInstructors = fetchedUsers.filter((user) => user.role_id === 2).length;
-      const totalStudents = fetchedUsers.filter((user) => user.role_id === 3).length;
+    setUsers(filteredUsers);
 
-      setStats({ totalUsers, totalAdmins, totalInstructors, totalStudents });
-    } catch (error) {
-      console.error("Failed to fetch users:", error);
-    }
-  };
+    // Stats still based on full list (optional, depends on your use case)
+    const totalUsers = allUsers.length;
+    const totalAdmins = allUsers.filter((user) => user.role_id === 1).length;
+    const totalInstructors = allUsers.filter((user) => user.role_id === 2).length;
+    const totalStudents = allUsers.filter((user) => user.role_id === 3).length;
+
+    setStats({ totalUsers, totalAdmins, totalInstructors, totalStudents });
+  } catch (error) {
+    console.error("Failed to fetch users:", error);
+  }
+};
+
 
   const fetchLevels = async () => {
     try {

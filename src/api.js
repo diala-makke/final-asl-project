@@ -379,9 +379,15 @@ purchaseSuccess: (levelId) =>
 
 // ANNOUNCEMENT API
 export const announcementAPI = {
-getByMeeting: (meetingId) => api.get(`api/announcements/${meetingId}`),
-create: (data) => api.post("api/announcements", data),
-delete: (id) => api.delete(`api/announcements/${id}`),
+  getAll: () => api.get("api/announcements"),
+  create: (data) => api.post("api/announcements", data),
+  getById: (id) => api.get(`api/announcements/${id}`),
+  update: (id, data) => api.put(`api/announcements/${id}`, data),
+  delete: (id) => api.delete(`api/announcements/${id}`),
+  getInstructors: () => api.get("api/announcements/instructors"),
+  autoCancelExpired: () => api.get("api/announcements/auto-cancel"),
+
+
 };
 
 // MEETINGS API
@@ -514,3 +520,6 @@ export default api;
 //     return Promise.reject(error);
 //   }
 // );
+// getByMeeting: (meetingId) => api.get(`api/announcements/${meetingId}`),
+// create: (data) => api.post("api/announcements", data),
+// delete: (id) => api.delete(`api/announcements/${id}`),
