@@ -144,25 +144,36 @@ const AnnoucementsInstructorCreate = () => {
     resetForm();
   };
 
-  const handleSubmit = async (e) => {
+   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
 
+    const payload = {
+      ...formData,
+      user_id: user?.role_id === 1 ? formData.user_id : user?.id
+    };
+
     try {
       let response;
       if (editingAnnouncement) {
-        response = await announcementAPI.update(editingAnnouncement.id, formData);
+        response = await announcementAPI.update(editingAnnouncement.id, payload);
         const updatedAnnouncement = response.data.data;
+
+        if (
+          updatedAnnouncement.status === "published" &&
+          new Date(updatedAnnouncement.date) < new Date()
+        ) {
+          updatedAnnouncement.status = "cancelled";
+        }
+
         setAnnouncements(prev => {
-          const updated = prev.map(ann => 
-            ann.id === updatedAnnouncement.id ? updatedAnnouncement : ann
-          );
-          calculateStats(updated);
+          const updated = prev.map(ann => (ann.id === updatedAnnouncement.id ? updatedAnnouncement : ann));
+          calculateStats(updated); 
           return updated;
         });
       } else {
-        response = await announcementAPI.create(formData);
+        response = await announcementAPI.create(payload);
         const newAnnouncement = response.data.data;
         setAnnouncements(prev => {
           const updated = [newAnnouncement, ...prev];
@@ -171,9 +182,6 @@ const AnnoucementsInstructorCreate = () => {
         });
       }
       handleCloseModal();
-    } catch (err) {
-      console.error("❌ Operation failed:", err);
-      setError(err.response?.data?.message || "Failed to save announcement");
     } finally {
       setIsLoading(false);
     }
@@ -606,21 +614,32 @@ const AnnoucementsInstructorCreate = () => {
                   </div>
 
                   {/* Status */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Status *</label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                      className="w-full pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
-                      required
-                    >
-                      <option value="pending">Pending</option>
-                     {(user?.role_id === 1 || user?.role_id === 2) && (
+                  {/* Status */}
+                  {editingAnnouncement ? (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+                      <select
+                        value={formData.status}
+                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                        className="w-full pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
+                        required
+                      > 
                         <option value="published">Published</option>
-                      )}
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                  </div>
+                        <option value="pending">Pending</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                      <input
+                        type="text"
+                        value="Pending"
+                        disabled
+                        className="w-full pl-4 pr-4 py-3 border border-gray-200 rounded-xl bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  )}
 
                   {/* Form Actions */}
                   <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
