@@ -8,6 +8,7 @@ import {
   Trash2,
   Save,
   Eye,
+  Users,
   Clock,
   FileText,
   ImageIcon,
@@ -17,6 +18,7 @@ import {
   Calendar,
   CheckCircle,
   AlertCircle,
+  BarChart3,
   X,
   Camera,
   Type,
@@ -24,7 +26,7 @@ import {
 } from "lucide-react";
 import { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
-import { examAPI, examQuestionAPI , levelAPI} from "../../api";
+import { examAPI, examQuestionAPI , levelAPI, adminAPI} from "../../api";
 
 const ExamBuilder = ({userRole = "admin", examId: initialExamId = null }) => {
   const { user } = useContext(AuthContext);
@@ -47,7 +49,8 @@ const [levelsList, setLevelsList] = useState([]);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
   const [examId, setExamId] = useState(initialExamId);
-  
+  const [stats, setStats] = useState([]);
+
 
 
  // Load exam data or default questions
@@ -76,6 +79,27 @@ useEffect(() => {
     ]);
   }
 }, [examId]);
+
+
+useEffect(() => {
+  const fetchStats = async () => {
+    try {
+      const res = await adminAPI.getExamStats();
+      const data = res.data;
+
+      setStats([
+        { icon: FileText, label: "Total Exams", value: data.total_exams, color: "blue" },
+        { icon: Users, label: "Students Tested", value: data.students_tested, color: "green" },
+        { icon: BarChart3, label: "Avg Score", value: `${data.average_score}%`, color: "purple" },
+        { icon: Eye, label: "Active Exams", value: data.active_exams, color: "orange" },
+      ]);
+    } catch (err) {
+      console.error("Failed to load exam stats:", err);
+    }
+  };
+
+  fetchStats();
+}, []);
 
 // Fetch all levels for optional level selection
 useEffect(() => {
@@ -708,6 +732,8 @@ useEffect(() => {
             {errors.submit}
           </motion.div>
         )}
+
+        
 
         <StepIndicator />
 

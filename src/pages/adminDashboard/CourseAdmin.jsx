@@ -235,9 +235,10 @@ useEffect(() => {
           </div>
 
           {/* Statistics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="mb-8 flex justify-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-5xl px-4">
             {statCards.map((stat, index) => {
-              const Icon = stat.icon
+              const Icon = stat.icon;
               return (
                 <motion.div
                   key={stat.title}
@@ -251,16 +252,16 @@ useEffect(() => {
                       <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
                       <p className="text-3xl font-bold text-gray-800">{stat.value}</p>
                     </div>
-                    <div
-                      className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-xl flex items-center justify-center`}
-                    >
+                    <div className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-xl flex items-center justify-center`}>
                       <Icon className="h-6 w-6 text-white" />
                     </div>
                   </div>
                 </motion.div>
-              )
+              );
             })}
           </div>
+        </div>
+
 
           {/* Controls Section */}
           <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 p-6 mb-6">

@@ -11,46 +11,58 @@ const AnnouncementsStudent = () => {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState("all")
 
-  useEffect(() => {
-    const fetchAnnouncements = async () => {
-      if (!user) {
-        setLoading(false)
-        return
-      }
+useEffect(() => {
+  const fetchAnnouncements = async () => {
+    if (!user) {
+      setLoading(false)
+      return
+    }
 
-      setLoading(true)
-      try {
-        const allResponse = await announcementAPI.getAll()
-        const allAnnouncements = (allResponse.data?.data || []).map(announcement => ({
+    setLoading(true)
+    try {
+      const allResponse = await announcementAPI.getAll()
+      const now = new Date()
+
+      const allAnnouncements = (allResponse.data?.data || []).map(announcement => {
+        const isExpired = announcement.date && new Date(announcement.date) < now
+
+        // Auto-cancel expired pending announcements on the client
+        const finalStatus = (announcement.status === "pending" && isExpired)
+          ? "cancelled"
+          : announcement.status
+
+        return {
           id: announcement.id,
           title: announcement.title || "Untitled Announcement",
           description: announcement.description || "No description provided",
           google_meet_link: announcement.google_meet_link,
           date: announcement.date,
-          status: announcement.status || "published",
+          status: finalStatus,
           targetAudience: announcement.target_audience || "all",
           tags: announcement.tags ? announcement.tags.split(',') : [],
-          type: getTypeFromStatus(announcement.status),
+          type: getTypeFromStatus(finalStatus),
           isNew: isNewAnnouncement(announcement.date),
-          priority: getPriorityFromStatus(announcement.status),
+          priority: getPriorityFromStatus(finalStatus),
           author: announcement.user?.name || "System",
           user_id: announcement.user_id,
           created_at: announcement.created_at,
           updated_at: announcement.updated_at,
           delete_at: announcement.delete_at
-        }))
+        }
+      })
 
-        setAnnouncements(allAnnouncements)
-      } catch (error) {
-        console.error("Error fetching announcements:", error)
-        setAnnouncements([])
-      } finally {
-        setLoading(false)
-      }
+      setAnnouncements(allAnnouncements)
+    } catch (error) {
+      console.error("Error fetching announcements:", error)
+      setAnnouncements([])
+    } finally {
+      setLoading(false)
     }
+  }
 
-    fetchAnnouncements()
-  }, [user])
+  fetchAnnouncements()
+}, [user])
+
 
   const getTypeFromStatus = (status) => {
     switch (status) {

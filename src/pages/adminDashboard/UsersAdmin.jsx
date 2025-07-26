@@ -60,15 +60,34 @@ const UsersAdmin = () => {
     }
   };
 
-  const handleAddUser = async (userData) => {
-    try {
-      await userAPI.createUser(userData);
-      fetchUsers();
-    } catch (error) {
-      console.error("Failed to add user:", error);
-    }
-  };
+ const handleAddUser = async (userData) => {
+  try {
+    // Transform data to match API expectations if needed
+      const payload = {
+      name: userData.name,
+      email: userData.email,
+      password: userData.password,
+      phone_nb: userData.phone_nb,
+      address: userData.address,
+      dob: userData.dob,
+      role_id: parseInt(userData.role_id),
+    
+    };
 
+        
+    await userAPI.createUser(payload);
+    fetchUsers();
+  } catch (error) {
+    console.error("Failed to add user:", error);
+    // Add better error handling that shows validation messages
+    if (error.response?.data?.errors) {
+      const errorMessages = Object.values(error.response.data.errors).flat().join('\n');
+      alert(`Validation errors:\n${errorMessages}`);
+    } else {
+      alert(error.message || "Failed to add user");
+    }
+  }
+};
  const handleEditUser = async (userId, userData) => {
   try {
     await userAPI.updateUserRole(userId, { role_id: userData.role_id });
@@ -96,13 +115,13 @@ const UsersAdmin = () => {
       color: "from-blue-500 to-blue-600",
       bgColor: "from-blue-50 to-blue-100",
     },
-    {
-      title: "Administrators",
-      value: stats.totalAdmins,
-      icon: Shield,
-      color: "from-red-500 to-red-600",
-      bgColor: "from-red-50 to-red-100",
-    },
+    // {
+    //   title: "Administrators",
+    //   value: stats.totalAdmins,
+    //   icon: Shield,
+    //   color: "from-red-500 to-red-600",
+    //   bgColor: "from-red-50 to-red-100",
+    // },
     {
       title: "Instructors",
       value: stats.totalInstructors,
@@ -134,30 +153,33 @@ const UsersAdmin = () => {
             </motion.div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {statCards.map((stat, index) => {
-              const Icon = stat.icon;
-              return (
-                <motion.div
-                  key={stat.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className={`bg-gradient-to-br ${stat.bgColor} rounded-2xl p-6 border border-white/50 shadow-lg`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
-                      <p className="text-3xl font-bold text-gray-800">{stat.value}</p>
-                    </div>
-                    <div className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-xl flex items-center justify-center`}>
-                      <Icon className="h-6 w-6 text-white" />
-                    </div>
+       <div className="mb-8 flex justify-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-5xl px-4">
+          {statCards.map((stat, index) => {
+            const Icon = stat.icon;
+            return (
+              <motion.div
+                key={stat.title}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className={`bg-gradient-to-br ${stat.bgColor} rounded-2xl p-6 border border-white/50 shadow-lg`}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
+                    <p className="text-3xl font-bold text-gray-800">{stat.value}</p>
                   </div>
-                </motion.div>
-              );
-            })}
-          </div>
+                  <div className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-xl flex items-center justify-center`}>
+                    <Icon className="h-6 w-6 text-white" />
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
             <UserManagementTable

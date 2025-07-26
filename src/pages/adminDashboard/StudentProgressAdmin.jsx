@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+"use client"
+
+import { useState, useEffect } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import {
   Search,
   ChevronLeft,
@@ -13,212 +15,217 @@ import {
   CheckCircle,
   XCircle,
   X,
-} from "lucide-react";
-import NavbarAdmin from "./NavbarAdmin";
-import { adminAPI, courseAPI, levelAPI } from "../../api";
-import { useSearchParams, useNavigate } from "react-router-dom";
+  Plus,
+  Edit,
+  Trash2,
+  AlertCircle,
+} from "lucide-react"
+import NavbarAdmin from "./NavbarAdmin"
+import { adminAPI, courseAPI, levelAPI } from "../../api"
+import { useSearchParams, useNavigate } from "react-router-dom"
 
 const StudentProgressAdmin = () => {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const [progressData, setProgressData] = useState([]);
-  const [filteredData, setFilteredData] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState("recent");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
-  const [isLoading, setIsLoading] = useState(true);
-  const [viewMode, setViewMode] = useState(searchParams.get("view") || "courses");
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const [progressData, setProgressData] = useState([])
+  const [filteredData, setFilteredData] = useState([])
+  const [searchTerm, setSearchTerm] = useState("")
+  const [sortBy, setSortBy] = useState("recent")
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(10)
+  const [isLoading, setIsLoading] = useState(true)
+  const [viewMode, setViewMode] = useState(searchParams.get("view") || "courses")
   const [selectedLevel, setSelectedLevel] = useState(
     searchParams.get("level") ? Number(searchParams.get("level")) : null
-  );
+  )
   const [selectedCourse, setSelectedCourse] = useState(
     searchParams.get("course") ? Number(searchParams.get("course")) : null
-  );
-  const [levels, setLevels] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [studentProgressDetails, setStudentProgressDetails] = useState(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
+  )
+  const [levels, setLevels] = useState([])
+  const [courses, setCourses] = useState([])
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
+  const [selectedStudent, setSelectedStudent] = useState(null)
+  const [studentProgressDetails, setStudentProgressDetails] = useState(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000"
 
   // Fetch all required data in one go
   useEffect(() => {
     const fetchInitialData = async () => {
-      setIsLoading(true);
+      setIsLoading(true)
       try {
         const [levelsRes, coursesRes] = await Promise.all([
           levelAPI.getAll(),
           courseAPI.getAll()
-        ]);
+        ])
 
-        setLevels(levelsRes.data);
-        setCourses(coursesRes.data);
+        setLevels(levelsRes.data)
+        setCourses(coursesRes.data)
 
-        const urlCourse = searchParams.get("course");
-        const urlLevel = searchParams.get("level");
+        const urlCourse = searchParams.get("course")
+        const urlLevel = searchParams.get("level")
 
         const initialCourse = urlCourse
           ? Number(urlCourse)
-          : coursesRes.data[0]?.id ?? null;
+          : coursesRes.data[0]?.id ?? null
         const initialLevel = urlLevel
           ? Number(urlLevel)
-          : levelsRes.data[0]?.id ?? null;
+          : levelsRes.data[0]?.id ?? null
 
-        setSelectedCourse(initialCourse);
-        setSelectedLevel(initialLevel);
+        setSelectedCourse(initialCourse)
+        setSelectedLevel(initialLevel)
       } catch (err) {
-        console.error("Error loading courses/levels", err);
+        console.error("Error loading courses/levels", err)
       } finally {
-        setIsLoading(false);
+        setIsLoading(false)
       }
-    };
+    }
 
-    fetchInitialData();
-  }, []);
+    fetchInitialData()
+  }, [])
 
   // Handle view mode or selection changes
   useEffect(() => {
-    const params = new URLSearchParams();
-    params.set("view", viewMode);
+    const params = new URLSearchParams()
+    params.set("view", viewMode)
     if (viewMode === "courses" && selectedCourse) {
-      params.set("course", selectedCourse);
+      params.set("course", selectedCourse)
     } else if (viewMode === "levels" && selectedLevel) {
-      params.set("level", selectedLevel);
+      params.set("level", selectedLevel)
     }
-    navigate(`?${params.toString()}`, { replace: true });
-  }, [viewMode, selectedCourse, selectedLevel, navigate]);
+    navigate(`?${params.toString()}`, { replace: true })
+  }, [viewMode, selectedCourse, selectedLevel, navigate])
 
   useEffect(() => {
     if (viewMode === "courses" && selectedCourse !== null) {
-      setIsLoading(true);
+      setIsLoading(true)
       adminAPI.getAllStudentsInCourse(selectedCourse)
         .then((res) => {
-          setProgressData(res.data || []);
-          setFilteredData(res.data || []);
+          setProgressData(res.data || [])
+          setFilteredData(res.data || [])
         })
         .catch((err) => {
-          console.error("Error loading course progress", err);
-          setProgressData([]);
-          setFilteredData([]);
+          console.error("Error loading course progress", err)
+          setProgressData([])
+          setFilteredData([])
         })
-        .finally(() => setIsLoading(false));
+        .finally(() => setIsLoading(false))
     } else if (viewMode === "levels" && selectedLevel !== null) {
-      setIsLoading(true);
+      setIsLoading(true)
       adminAPI.getAllStudentsInLevel(selectedLevel)
         .then((res) => {
-          setProgressData(res.data || []);
-          setFilteredData(res.data || []);
+          setProgressData(res.data || [])
+          setFilteredData(res.data || [])
         })
         .catch((err) => {
-          console.error("Error loading level progress", err);
-          setProgressData([]);
-          setFilteredData([]);
+          console.error("Error loading level progress", err)
+          setProgressData([])
+          setFilteredData([])
         })
-        .finally(() => setIsLoading(false));
+        .finally(() => setIsLoading(false))
     }
-  }, [viewMode, selectedCourse, selectedLevel]);
+  }, [viewMode, selectedCourse, selectedLevel])
 
   // Filter and search data
   useEffect(() => {
-    let filtered = [...progressData];
+    let filtered = [...progressData]
 
     if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+      const term = searchTerm.toLowerCase()
       filtered = filtered.filter(
         (item) =>
           item.name?.toLowerCase().includes(term) ||
           item.email?.toLowerCase().includes(term)
-      );
+      )
     }
 
     // Sort data
     filtered.sort((a, b) => {
-      const progressA = a.progress || {};
-      const progressB = b.progress || {};
+      const progressA = a.progress || {}
+      const progressB = b.progress || {}
       
       switch (sortBy) {
         case "recent":
-          return new Date(progressB.last_activity || 0) - new Date(progressA.last_activity || 0);
+          return new Date(progressB.last_activity || 0) - new Date(progressA.last_activity || 0)
         case "oldest":
-          return new Date(progressA.last_activity || 0) - new Date(progressB.last_activity || 0);
+          return new Date(progressA.last_activity || 0) - new Date(progressB.last_activity || 0)
         case "name":
-          return (a.name || "").localeCompare(b.name || "");
+          return (a.name || "").localeCompare(b.name || "")
         case "progress-high":
-          return (progressB.completion_percentage || 0) - (progressA.completion_percentage || 0);
+          return (progressB.completion_percentage || 0) - (progressA.completion_percentage || 0)
         case "progress-low":
-          return (progressA.completion_percentage || 0) - (progressB.completion_percentage || 0);
+          return (progressA.completion_percentage || 0) - (progressB.completion_percentage || 0)
         default:
-          return 0;
+          return 0
       }
-    });
+    })
 
-    setFilteredData(filtered);
-    setCurrentPage(1);
-  }, [progressData, searchTerm, sortBy]);
+    setFilteredData(filtered)
+    setCurrentPage(1)
+  }, [progressData, searchTerm, sortBy])
 
   // Pagination
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem)
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage)
 
   const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-  };
+    setCurrentPage(pageNumber)
+  }
 
   const handleViewDetails = async (student) => {
-    setSelectedStudent(student);
-    setIsDetailModalOpen(true);
-    setDetailsLoading(true);
+    setSelectedStudent(student)
+    setIsDetailModalOpen(true)
+    setDetailsLoading(true)
     
     try {
-      let response;
+      let response
       if (viewMode === "courses") {
         response = await adminAPI.getStudentCourseProgress(
           student.student_id, 
           selectedCourse
-        );
+        )
       } else {
         response = await adminAPI.getStudentLevelProgress(
           student.student_id,
           selectedLevel
-        );
+        )
       }
       
-      setStudentProgressDetails(response.data);
+      setStudentProgressDetails(response.data)
     } catch (error) {
-      console.error("Error fetching student details:", error);
+      console.error("Error fetching student details:", error)
     } finally {
-      setDetailsLoading(false);
+      setDetailsLoading(false)
     }
-  };
+  }
 
   const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    const date = new Date(dateString);
+    if (!dateString) return "N/A"
+    const date = new Date(dateString)
     return date.toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
-    });
-  };
+    })
+  }
 
   const getProgressColor = (percentage) => {
-    if (percentage >= 80) return "bg-green-100 text-green-800";
-    if (percentage >= 50) return "bg-yellow-100 text-yellow-800";
-    return "bg-red-100 text-red-800";
-  };
+    if (percentage >= 80) return "bg-green-100 text-green-800 border border-green-200"
+    if (percentage >= 50) return "bg-yellow-100 text-yellow-800 border border-yellow-200"
+    return "bg-red-100 text-red-800 border border-red-200"
+  }
 
   const getProgressIcon = (percentage) => {
-    if (percentage >= 80) return <CheckCircle className="h-4 w-4" />;
-    if (percentage >= 50) return <BarChart2 className="h-4 w-4" />;
-    return <XCircle className="h-4 w-4" />;
-  };
+    if (percentage >= 80) return <CheckCircle className="h-4 w-4" />
+    if (percentage >= 50) return <BarChart2 className="h-4 w-4" />
+    return <XCircle className="h-4 w-4" />
+  }
 
   if (isLoading && progressData.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+<div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 pt-20 p-4 sm:p-6 lg:p-8">
         <NavbarAdmin />
         <div className="pt-16 p-8">
           <div className="flex justify-center items-center h-64">
@@ -226,11 +233,11 @@ const StudentProgressAdmin = () => {
           </div>
         </div>
       </div>
-    );
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+<div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 pt-20 p-4 sm:p-6 lg:p-8 mt-16">
       <NavbarAdmin />
 
       {/* Student Details Modal */}
@@ -240,29 +247,29 @@ const StudentProgressAdmin = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
             onClick={() => setIsDetailModalOpen(false)}
           >
             <motion.div
-              initial={{ y: 50, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 50, opacity: 0 }}
-              className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-6">
-                <div className="flex justify-between items-start mb-6">
+              <div className="p-8">
+                <div className="flex justify-between items-start mb-8">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-800">
+                    <h2 className="text-3xl font-bold text-gray-800">
                       {selectedStudent?.name || "Student Details"}
                     </h2>
                     <p className="text-gray-600">{selectedStudent?.email}</p>
                   </div>
-                  <button
+                  <button 
                     onClick={() => setIsDetailModalOpen(false)}
-                    className="text-gray-500 hover:text-gray-700"
+                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
                   >
-                    <X className="h-6 w-6" />
+                    <X className="h-6 w-6 text-gray-500" />
                   </button>
                 </div>
 
@@ -395,313 +402,336 @@ const StudentProgressAdmin = () => {
         )}
       </AnimatePresence>
 
-      <div className="pt-16 p-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Page Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
-          >
-            <div className="mb-6">
-              <h1 className="text-4xl font-bold text-gray-800 mb-4">
-                Student Progress Tracking
-              </h1>
-              <p className="text-xl text-gray-600">
-                Monitor student progress through {viewMode === "courses" ? "courses" : "levels"}
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Controls Section */}
-          <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 p-6 mb-6">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-              <div className="flex flex-col sm:flex-row gap-4 flex-1">
-                {/* View Mode Toggle */}
-                <div className="flex items-center space-x-2 bg-gray-100 rounded-xl p-1">
-                  <button
-                    onClick={() => {
-                      setViewMode("courses");
-                    }}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                      viewMode === "courses"
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-                        : "bg-transparent text-gray-700 hover:bg-gray-200"
-                    }`}
-                    disabled={isLoading}
-                  >
-                    Courses
-                  </button>
-                  <button
-                    onClick={() => {
-                      setViewMode("levels");
-                    }}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                      viewMode === "levels"
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-                        : "bg-transparent text-gray-700 hover:bg-gray-200"
-                    }`}
-                    disabled={isLoading}
-                  >
-                    Levels
-                  </button>
-                </div>
-
-                {/* Course/Level Selector */}
-                {viewMode === "courses" ? (
-                  <div className="relative min-w-[250px]">
-                    <select
-                      value={selectedCourse || ""}
-                      onChange={(e) => setSelectedCourse(Number(e.target.value))}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
-                      disabled={isLoading}
-                    >
-                      {courses.map((course) => (
-                        <option key={course.id} value={course.id}>
-                          {course.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="relative min-w-[250px]">
-                    <select
-                      value={selectedLevel || ""}
-                      onChange={(e) => setSelectedLevel(Number(e.target.value))}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
-                      disabled={isLoading}
-                    >
-                      {levels.map((level) => (
-                        <option key={level.id} value={level.id}>
-                          {level.title || `Level ${level.id}`}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* Search */}
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                  <input
-                    type="text"
-                    placeholder="Search students..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
-                    disabled={isLoading}
-                  />
-                </div>
+      <div className="max-w-full mx-auto">
+        {/* Header Section */}
+        <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 p-6 mb-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-800 mb-2">Student Progress Tracking</h1>
+              <p className="text-gray-600">Monitor student progress through {viewMode === "courses" ? "courses" : "levels"}</p>
+              <div className="flex items-center space-x-4 mt-3">
+                <span className="text-sm text-gray-500">Total Students: {progressData.length}</span>
+                <span className="text-sm text-gray-500">•</span>
+                <span className="text-sm text-gray-500">Filtered: {filteredData.length}</span>
               </div>
+            </div>
+          </div>
+        </div>
 
-              {/* Sort By */}
-              <div className="relative min-w-[200px]">
+        {/* Filters Section */}
+        <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 p-6 mb-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            {/* View Mode Toggle */}
+            <div className="flex items-center space-x-2 bg-gray-100 rounded-xl p-1">
+              <button
+                onClick={() => setViewMode("courses")}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  viewMode === "courses"
+                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                    : "bg-transparent text-gray-700 hover:bg-gray-200"
+                }`}
+                disabled={isLoading}
+              >
+                Courses
+              </button>
+              <button
+                onClick={() => setViewMode("levels")}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  viewMode === "levels"
+                    ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                    : "bg-transparent text-gray-700 hover:bg-gray-200"
+                }`}
+                disabled={isLoading}
+              >
+                Levels
+              </button>
+            </div>
+
+            {/* Course/Level Selector */}
+            {viewMode === "courses" ? (
+              <div className="relative min-w-[250px]">
                 <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  value={selectedCourse || ""}
+                  onChange={(e) => setSelectedCourse(Number(e.target.value))}
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
                   disabled={isLoading}
                 >
-                  <option value="recent">Most Recent</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="name">Student Name (A-Z)</option>
-                  <option value="progress-high">Highest Progress</option>
-                  <option value="progress-low">Lowest Progress</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.title}
+                    </option>
+                  ))}
                 </select>
+              </div>
+            ) : (
+              <div className="relative min-w-[250px]">
+                <select
+                  value={selectedLevel || ""}
+                  onChange={(e) => setSelectedLevel(Number(e.target.value))}
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                  disabled={isLoading}
+                >
+                  {levels.map((level) => (
+                    <option key={level.id} value={level.id}>
+                      {level.title || `Level ${level.id}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <input
+                type="text"
+                placeholder="Search students..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                disabled={isLoading}
+              />
+            </div>
+
+            {/* Sort By */}
+            <div className="relative min-w-[200px]">
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                disabled={isLoading}
+              >
+                <option value="recent">Most Recent</option>
+                <option value="oldest">Oldest First</option>
+                <option value="name">Student Name (A-Z)</option>
+                <option value="progress-high">Highest Progress</option>
+                <option value="progress-low">Lowest Progress</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Table Section */}
+        <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden">
+          {/* Table Container with proper scrolling */}
+          <div className="overflow-x-auto">
+            <div className="min-w-[1200px]">
+              <div className="max-h-[600px] overflow-y-auto">
+                <table className="w-full">
+                  <thead className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-gray-200 sticky top-0 z-10">
+                    <tr>
+                      <th className="text-left py-4 px-4 font-semibold text-gray-700 text-sm uppercase tracking-wider w-16">
+                        ID
+                      </th>
+                      <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider w-48">
+                        Student
+                      </th>
+                      <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider w-64">
+                        {viewMode === "courses" ? "Course" : "Level"}
+                      </th>
+                      <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider w-40">
+                        Progress
+                      </th>
+                      <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider w-64">
+                        Last Activity
+                      </th>
+                      <th className="text-center py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider w-32">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {currentItems.map((item, index) => {
+                      const progress = item.progress || {}
+                      return (
+                        <motion.tr
+                          key={item.student_id}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3, delay: index * 0.05 }}
+                          className="hover:bg-white/50 transition-all duration-200 group"
+                        >
+                          <td className="py-4 px-4">
+                            <span className="text-sm font-medium text-gray-600">#{item.student_id}</span>
+                          </td>
+
+                          <td className="py-4 px-6">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                                {item.profile_image ? (
+                                  <img
+                                    src={`${BACKEND_URL}/storage/${item.profile_image}`}
+                                    alt={item.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                                    <User className="h-5 w-5 text-white" />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-semibold text-gray-800 truncate">{item.name || "N/A"}</p>
+                                <p className="text-sm text-gray-500 truncate">{item.email || "N/A"}</p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-4 px-6">
+                            <div className="flex items-center space-x-2">
+                              {viewMode === "courses" ? (
+                                <BookOpen className="h-4 w-4 text-blue-400 flex-shrink-0" />
+                              ) : (
+                                <Layers className="h-4 w-4 text-blue-400 flex-shrink-0" />
+                              )}
+                              <span className="text-sm text-gray-600 truncate">
+                                {viewMode === "courses"
+                                  ? progress.course_title || "N/A"
+                                  : `Level ${progress.level_title || selectedLevel}`}
+                              </span>
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {viewMode === "courses"
+                                ? `${progress.completed_lessons || 0}/${progress.total_lessons || 0} lessons`
+                                : `${progress.completed_courses || 0}/${progress.total_courses || 0} courses`}
+                            </div>
+                          </td>
+
+                          <td className="py-4 px-6">
+                            <div className="flex items-center space-x-2">
+                              <div
+                                className={`h-8 w-8 rounded-full flex items-center justify-center ${getProgressColor(
+                                  progress.completion_percentage || 0
+                                )}`}
+                              >
+                                {getProgressIcon(progress.completion_percentage || 0)}
+                              </div>
+                              <span
+                                className={`text-sm font-semibold ${getProgressColor(
+                                  progress.completion_percentage || 0
+                                )}`}
+                              >
+                                {progress.completion_percentage || 0}%
+                              </span>
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {progress.completed_videos || 0} videos watched
+                            </div>
+                          </td>
+
+                          <td className="py-4 px-6">
+                            <div className="flex items-center space-x-2">
+                              <Clock className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                              <div>
+                                <p className="text-sm text-gray-600">{formatDate(progress.last_activity)}</p>
+                                <p className="text-xs text-gray-500 truncate max-w-[200px]">
+                                  {progress.last_activity_video || "No recent activity"}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-4 px-6">
+                            <div className="flex justify-center space-x-2">
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => handleViewDetails(item)}
+                                className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </motion.button>
+                            </div>
+                          </td>
+                        </motion.tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
 
-          {/* Progress Table */}
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 overflow-hidden">
-            {isLoading ? (
-              <div className="flex justify-center items-center p-8">
-                <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
+          {/* Empty State */}
+          {currentItems.length === 0 && (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <User className="h-8 w-8 text-gray-400" />
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Student
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        {viewMode === "courses" ? "Course" : "Level"} Progress
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Completion
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Last Activity
-                      </th>
-                      {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Details
-                      </th> */}
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {currentItems.length > 0 ? (
-                      currentItems.map((item, index) => {
-                        const progress = item.progress || {};
-                        return (
-                          <motion.tr
-                            key={index}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: index * 0.05 }}
-                            className="hover:bg-gray-50"
-                          >
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
-                                  <User className="h-5 w-5 text-purple-600" />
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">
-                                    {item.name || "N/A"}
-                                  </div>
-                                  <div className="text-sm text-gray-500">
-                                    {item.email || "N/A"}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                  {viewMode === "courses" ? (
-                                    <BookOpen className="h-5 w-5 text-blue-600" />
-                                  ) : (
-                                    <Layers className="h-5 w-5 text-blue-600" />
-                                  )}
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">
-                                    {viewMode === "courses"
-                                      ? progress.course_title || "N/A"
-                                      : `Level ${progress.level_title || selectedLevel}`}
-                                  </div>
-                                  <div className="text-sm text-gray-500">
-                                    {viewMode === "courses"
-                                      ? `${progress.completed_lessons || 0} of ${progress.total_lessons || 0} lessons`
-                                      : `${progress.completed_courses || 0} of ${progress.total_courses || 0} courses`}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div
-                                  className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${getProgressColor(
-                                    progress.completion_percentage || 0
-                                  )}`}
-                                >
-                                  {getProgressIcon(progress.completion_percentage || 0)}
-                                </div>
-                                <div className="ml-4">
-                                  <div
-                                    className={`text-sm font-bold ${getProgressColor(
-                                      progress.completion_percentage || 0
-                                    )}`}
-                                  >
-                                    {progress.completion_percentage || 0}%
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {progress.completed_videos || 0} videos watched
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
-                                  <Clock className="h-5 w-5 text-gray-600" />
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm text-gray-900">
-                                    {formatDate(progress.last_activity)}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {progress.last_activity_video || "No recent activity"}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              {/* <button
-                                onClick={() => handleViewDetails(item)}
-                                className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
-                                disabled={isLoading}
-                              >
-                                View Details
-                              </button> */}
-                            </td>
-                          </motion.tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan="5"
-                          className="px-6 py-4 text-center text-sm text-gray-500"
-                        >
-                          No student progress data found
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+              <h3 className="text-lg font-medium text-gray-800 mb-2">No students found</h3>
+              <p className="text-gray-500 mb-6">
+                {searchTerm
+                  ? "Try adjusting your search terms"
+                  : "No students enrolled in this " + (viewMode === "courses" ? "course" : "level")}
+              </p>
+            </div>
+          )}
 
           {/* Pagination */}
-          {!isLoading && totalPages > 1 && (
-            <div className="flex justify-center items-center space-x-2 mt-8">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg bg-white/80 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </motion.button>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white">
+              <div className="text-sm text-gray-600">
+                Showing <span className="font-medium">{indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredData.length)}</span> of{' '}
+                <span className="font-medium">{filteredData.length}</span> students
+              </div>
+              
+              <div className="flex items-center gap-1">
+                {/* Previous Button */}
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className={`p-2 rounded-lg border ${
+                    currentPage === 1 
+                      ? 'border-gray-200 text-gray-400 cursor-not-allowed' 
+                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <motion.button
+                {/* Page Numbers */}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
                     key={page}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
                     onClick={() => handlePageChange(page)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    className={`w-9 h-9 rounded-xl font-semibold text-sm transition-all ${
                       currentPage === page
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-                        : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
+                        ? 'text-white bg-gradient-to-r from-purple-600 to-pink-500 shadow-md'
+                        : 'bg-white border border-gray-300 text-gray-700 hover:border-purple-300'
                     }`}
                   >
                     {page}
-                  </motion.button>
-                )
-              )}
+                  </button>
+                ))}
 
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-lg bg-white/80 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </motion.button>
+                {/* Next Button */}
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className={`p-2 rounded-lg border ${
+                    currentPage === totalPages
+                      ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
 export default StudentProgressAdmin;

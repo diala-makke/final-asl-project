@@ -81,7 +81,7 @@ const Login = () => {
   } else if (user.role_id === 2) {
     setRedirectTo("/instructor/dashboard");
   } else if (user.role_id === 3) {
-    setRedirectTo("/student/dashboard");
+    setRedirectTo("/student/levels");
   } else {
     setError("Unauthorized role.");
   }
@@ -146,7 +146,7 @@ const Login = () => {
             <div className="relative">
               <div className="bg-white/20 backdrop-blur-lg rounded-3xl p-8 border border-white/30">
                 <img
-                  src="/placeholder.svg?height=500&width=500"
+                  src="https://cdn.prod.website-files.com/6023fdfa97944f09d6a27ac6/635b737d2d96d96840b33ed7_How%20to%20learn%20Basic%20Conversational%20Sign%20Language.webp"
                   alt="Welcome back to LSL Connect"
                   className="w-full h-auto rounded-2xl"
                 />

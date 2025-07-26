@@ -129,37 +129,36 @@ const DashboardInstructor = () => {
     }
   }, [user])
 
-  const quickActions = [
-    {
-      title: "Create New Course",
-      description: "Build a new LSL course",
-      icon: Plus,
-      link: "/instructor/course-builder",
-      color: "from-green-600 to-emerald-500",
-    },
-    {
-      title: "View All Courses",
-      description: "Manage your courses",
-      icon: BookOpen,
-      link: "/instructor/courses",
-      color: "from-blue-600 to-indigo-500",
-    },
-    {
-      title: "Grade Exams",
-      description: "Review student submissions",
-      icon: Award,
-      link: "/instructor/exam-grades",
-      color: "from-purple-600 to-pink-500",
-    },
-    {
-      title: "Create Exam",
-      description: "Build and assign exams",
-      icon: Award, 
-      link: "/instructor/exams",
-      color: "from-orange-600 to-red-500",
-    }
-
-  ]
+const quickActions = [
+  {
+    title: "Create New Course",
+    description: "Build a new LSL course",
+    icon: Plus,
+    link: "/instructor/course-builder",
+    color: "from-green-600 to-emerald-500",
+  },
+  {
+    title: "Grade Exams",
+    description: "Review student submissions",
+    icon: Award,
+    link: "/instructor/exam-grades",
+    color: "from-purple-600 to-pink-500",
+  },
+  {
+    title: "View All Courses",
+    description: "Manage your courses",
+    icon: BookOpen,
+    link: "/instructor/courses",
+    color: "from-blue-600 to-indigo-500",
+  },
+  {
+    title: "Create Exam",
+    description: "Build and assign exams",
+    icon: Award, 
+    link: "/instructor/exams",
+    color: "from-orange-600 to-red-500",
+  }
+];
 
   const navigationItems = [
     { name: "Dashboard", path: "/instructor/dashboard", icon: Home },
@@ -284,39 +283,41 @@ const DashboardInstructor = () => {
           <div className="grid lg:grid-cols-3 gap-6">
             {/* Left Column (2/3 width) */}
             <div className="lg:col-span-2 space-y-6">
+
               {/* Quick Actions - Improved grid */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                className="bg-white rounded-xl shadow-md border border-gray-100 p-6"
-              >
-                <h3 className="text-lg md:text-xl font-bold text-gray-800 mb-4">Quick Actions</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {quickActions.map((action, index) => (
-                    <Link 
-                      key={index} 
-                      to={action.link} 
-                      className="group block"
+              
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              className="bg-white rounded-xl shadow-md border border-gray-100 p-6 w-full" // Added w-full here
+            >
+              <h3 className="text-lg md:text-xl font-bold text-gray-800 mb-6">Quick Actions</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"> {/* Added w-full here */}
+                {quickActions.map((action, index) => (
+                  <Link 
+                    key={index} 
+                    to={action.link} 
+                    className="group block w-full" // Added w-full here
+                  >
+                    <motion.div
+                      whileHover={{ scale: 1.02 }}
+                      className={`bg-gradient-to-r ${action.color} p-5 rounded-lg text-white cursor-pointer hover:shadow-md transition-all w-full h-full`} // Added w-full here
                     >
-                      <motion.div
-                        whileHover={{ scale: 1.02 }}
-                        className={`bg-gradient-to-r ${action.color} p-4 rounded-lg text-white cursor-pointer hover:shadow-md transition-all h-full`}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <div className="bg-white/20 p-2 rounded-lg">
-                            <action.icon className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-base">{action.title}</h4>
-                            <p className="text-xs opacity-90">{action.description}</p>
-                          </div>
+                      <div className="flex items-center space-x-4">
+                        <div className="bg-white/20 p-3 rounded-lg">
+                          <action.icon className="h-6 w-6" />
                         </div>
-                      </motion.div>
-                    </Link>
-                  ))}
-                </div>
-              </motion.div>
+                        <div className="flex-1 min-w-0"> {/* Added flex-1 and min-w-0 to prevent text overflow */}
+                          <h4 className="font-bold text-lg truncate">{action.title}</h4> {/* Added truncate */}
+                          <p className="text-sm opacity-90 mt-1 truncate">{action.description}</p> {/* Added truncate */}
+                        </div>
+                      </div>
+                    </motion.div>
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
 
               {/* Courses Section */}
               {courses.length > 0 && (

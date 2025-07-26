@@ -4,6 +4,9 @@ import { BookOpen, Users, Video, Award, Eye } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
 import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
 import CourseBuilder from "../../components/common/CourseBuilder"
+import { useState, useEffect } from "react";
+import { instructorAPI } from "../../api";
+
 
 
 const CourseBuilderInstructor = () => {
@@ -12,7 +15,30 @@ const CourseBuilderInstructor = () => {
     { icon: Users, label: "Students", value: "245", color: "green" },
     { icon: Video, label: "Videos", value: "128", color: "red" },
     { icon: Award, label: "Completion Rate", value: "89%", color: "purple" },
+
   ]
+  const [stats, setStats] = useState([]);
+
+useEffect(() => {
+  const fetchStats = async () => {
+    try {
+      const res = await instructorAPI.getStats();
+      const data = res.data;
+
+      setStats([
+        { icon: BookOpen, label: "Courses", value: data.courses, color: "blue" },
+        { icon: Users, label: "Students", value: data.students, color: "green" },
+        { icon: Video, label: "Videos", value: data.videos, color: "red" },
+        { icon: Award, label: "Completion Rate", value: `${data.completion_rate}%`, color: "purple" },
+      ]);
+    } catch (err) {
+      console.error("Failed to load instructor stats", err);
+    }
+  };
+
+  fetchStats();
+}, []);
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -35,23 +61,22 @@ const CourseBuilderInstructor = () => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {instructorStats.map(({ icon: Icon, label, value, color }, index) => (
-                <motion.div
-                  key={label}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-white/10 backdrop-blur-lg rounded-lg p-4 text-center"
-                >
-                  <div
-                    className={`w-12 h-12 bg-${color}-500/20 rounded-full flex items-center justify-center mx-auto mb-2`}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <p className="text-2xl font-bold">{value}</p>
-                  <p className="text-blue-100 text-sm">{label}</p>
-                </motion.div>
-              ))}
+             {stats.map(({ icon: Icon, label, value, color }, index) => (
+              <motion.div
+                key={label}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="bg-white/10 backdrop-blur-lg rounded-lg p-4 text-center"
+              >
+                <div className={`w-12 h-12 bg-${color}-500/20 rounded-full flex items-center justify-center mx-auto mb-2`}>
+                  <Icon className="h-6 w-6" />
+                </div>
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-blue-100 text-sm">{label}</p>
+              </motion.div>
+            ))}
+
             </div>
           </div>
         </div>

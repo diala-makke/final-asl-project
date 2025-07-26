@@ -1,22 +1,39 @@
-"use client"
-import ExamBuilder from "../../components/common/ExamBuilder"
-import NavbarAdmin from "./NavbarAdmin"
-import { FileText, Eye, Users, BarChart3 } from "lucide-react"
- // eslint-disable-next-line no-unused-vars
-import { AnimatePresence, motion } from "framer-motion"
-import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
+"use client";
+import { useState, useEffect } from "react";
+import ExamBuilder from "../../components/common/ExamBuilder";
+import NavbarAdmin from "./NavbarAdmin";
+import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor";
+import { FileText, Eye, Users, BarChart3 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { adminAPI } from "../../api";
 
-const ExamBuilderAdmin = ({role}) => {
-  const adminStats = [
-    { icon: FileText, label: "Total Exams", value: "24", color: "blue" },
-    { icon: Users, label: "Students Tested", value: "156", color: "green" },
-    { icon: BarChart3, label: "Avg Score", value: "78%", color: "purple" },
-    { icon: Eye, label: "Active Exams", value: "8", color: "orange" },
-  ]
+const ExamBuilderAdmin = ({ role }) => {
+  const [stats, setStats] = useState([]);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await adminAPI.getExamStats();
+        const data = res.data;
+
+        setStats([
+          { icon: FileText, label: "Total Exams", value: data.total_exams, color: "blue" },
+          { icon: Users, label: "Students Tested", value: data.students_tested, color: "green" },
+          { icon: BarChart3, label: "Avg Score", value: `${data.average_score}%`, color: "purple" },
+          { icon: Eye, label: "Active Exams", value: data.active_exams, color: "orange" },
+        ]);
+      } catch (err) {
+        console.error("Failed to load admin exam stats", err);
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
-{role==="admin"?<NavbarAdmin/> : <NavbarInstructor/>}
+      {role === "admin" ? <NavbarAdmin /> : <NavbarInstructor />}
+
       <div className="pt-16">
         {/* Admin Header */}
         <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">
@@ -24,7 +41,9 @@ const ExamBuilderAdmin = ({role}) => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-3xl font-bold mb-2">Exam Management</h1>
-                <p className="text-purple-100">Create and manage LSL assessments</p>
+                <p className="text-purple-100">
+                  Create and manage LSL assessments
+                </p>
               </div>
               <button
                 onClick={() => (window.location.href = "/admin/exams")}
@@ -36,7 +55,7 @@ const ExamBuilderAdmin = ({role}) => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {adminStats.map(({ icon: Icon, label, value, color }, index) => (
+              {stats.map(({ icon: Icon, label, value, color }, index) => (
                 <motion.div
                   key={label}
                   initial={{ opacity: 0, y: 20 }}
@@ -60,7 +79,7 @@ const ExamBuilderAdmin = ({role}) => {
         <ExamBuilder userRole={role} />
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ExamBuilderAdmin
+export default ExamBuilderAdmin;

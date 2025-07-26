@@ -310,8 +310,9 @@ const recentSubmissions = submissions
     date: exams.find((e) => e.id === s.exam_id)?.created_at?.slice(0, 10),
   }));
 
-    const totalUsers = users.length;
-    const activeUsers = users.filter((user) => user.role_id !== 3).length;
+   const totalUsers = users.length;
+const activeInstructors = users.filter((user) => user.role_id === 2).length;
+
 
     const newUsersThisMonth = users.filter((user) => {
       const createdAt = new Date(user.created_at);
@@ -361,7 +362,7 @@ setStats((prev) => ({
   ...prev,
   totalUsers,
   newUsersThisMonth,
-  activeUsers,
+  activeInstructors,
   certificatesIssued: certificates.length,
   averageRating: avgRating,
   totalHours,
@@ -476,16 +477,17 @@ const handleRefresh = () => {
     changeType: "increase",
   },
   {
-    title: "Active Users",
-    value: stats.activeUsers?.toLocaleString(),
-    icon: Activity,
-    color: "from-green-500 to-green-600",
-    bgColor: "from-green-50 to-green-100",
-    change: stats.totalUsers > 0
-      ? `${Math.round((stats.activeUsers / stats.totalUsers) * 100)}%`
-      : "0%",
-    changeType: stats.activeUsers > 0 ? "increase" : "neutral",
-  }
+  title: "Active Users", 
+  value: stats.activeInstructors?.toLocaleString(),
+  icon: Activity,
+  color: "from-green-500 to-green-600",
+  bgColor: "from-green-50 to-green-100",
+  change: stats.totalUsers > 0
+    ? `${Math.round((stats.activeInstructors / stats.totalUsers) * 100)}%`
+    : "0%",
+  changeType: stats.activeInstructors > 0 ? "increase" : "neutral",
+}
+
 ];
 
 
@@ -813,7 +815,7 @@ const userGrowthOptions = {
           {/* Tabs */}
           <div className="mb-6 border-b border-gray-200">
             <nav className="flex space-x-8">
-              {['overview', 'exams', 'users', 'courses'].map((tab) => (
+              {['overview', 'exams', 'users'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -1245,7 +1247,7 @@ const userGrowthOptions = {
                         <GraduationCap className="h-5 w-5 md:h-8 md:w-8 text-white" />
                       </div>
                       <h3 className="text-xl md:text-2xl font-bold text-gray-800 mb-1 md:mb-2">
-                        {stats.activeStudents?.toLocaleString() || 0}
+                      {stats.activeInstructors?.toLocaleString() || 0}
                       </h3>
                       <p className="text-sm md:text-base text-gray-600">Active Students</p>
                     </div>

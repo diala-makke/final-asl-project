@@ -69,8 +69,8 @@ const Navbar = () => {
               {[
                 { name: "Home", path: "/" },
                 { name: "About LSL", path: "/about" },
-                { name: "Learn Signs", path: "/learn" },
-                { name: "Community", path: "/community" },
+                // { name: "Learn Signs", path: "/learn" },
+                // { name: "Community", path: "/community" },
               ].map((item) => (
                 <Link
                   key={item.name}

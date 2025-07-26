@@ -134,12 +134,29 @@ const ExamViewer = ({ examId, onClose }) => {
       ) : (
         <div className="space-y-6">
           {questions.map((question, index) => {
-            const optionsToRender = Array.isArray(question.options)
-              ? question.options
-              : question.options
-              ? Object.values(question.options)
-              : [];
+            let optionsToRender = [];
 
+            try {
+              if (Array.isArray(question.options)) {
+                optionsToRender = question.options;
+              } else if (typeof question.options === "string") {
+                const parsed = JSON.parse(question.options);
+                optionsToRender = Array.isArray(parsed) ? parsed : [];
+              } else if (
+                typeof question.options === "object" &&
+                question.options !== null
+              ) {
+                optionsToRender = Object.values(question.options);
+              }
+            } catch (e) {
+              console.warn("Failed to parse options:", e);
+              optionsToRender = [];
+            }
+
+              console.log("renderrrr", optionsToRender);
+              console.log("questionss", question.options);
+              
+              
             return (
               <div
                 key={question.id}
@@ -191,45 +208,53 @@ const ExamViewer = ({ examId, onClose }) => {
                   </div>
                 )}
 
-                {question.answer_type === "multiple_choice" && (
-                  <div className="space-y-2 mt-3">
-                    {optionsToRender.length > 0 ? (
-                      optionsToRender.map((option, optIndex) => (
+
+                
+              {question.answer_type === "multiple_choice" && (
+                <div className="space-y-2 mt-3">
+                  {optionsToRender.length > 0 ? (
+                    optionsToRender.map((option, optIndex) => {
+                      const isCorrect =
+                        question?.correct_answer?.toString() === option?.id?.toString();
+
+                      return (
                         <div
-                          key={option.id}
-                          className={`flex items-center space-x-2 p-2 rounded ${
-                            question?.correct_answer === option?.id?.toString()
-                              ? "bg-green-100 border border-green-300"
-                              : "bg-white border border-gray-100"
+                          key={`q-${question.id}-opt-${option.id ?? optIndex}`}
+                          className={`flex items-center space-x-3 p-3 rounded-md border transition-all ${
+                            isCorrect
+                              ? "bg-green-50 border-green-400"
+                              : "bg-white border-gray-200"
                           }`}
                         >
-                          <span className="text-sm font-medium w-6">
+                          <span className="text-sm font-semibold text-gray-700 w-6">
                             {String.fromCharCode(65 + optIndex)})
                           </span>
-                          <span className="text-sm whitespace-pre-wrap">
-                            {option.text}
+
+                          <span className="text-sm text-gray-800 flex-1 break-words">
+                            {option?.text || <em className="text-gray-400">[No text]</em>}
                           </span>
-                          {option.image_url && (
-                            <div className="flex items-center">
-                              <ImageIcon className="h-4 w-4 text-blue-500 ml-2" />
-                              <span className="text-xs text-gray-500 ml-1">
-                                (image)
-                              </span>
+
+                          {option?.image_url && (
+                            <div className="flex items-center ml-2">
+                              <ImageIcon className="h-4 w-4 text-blue-500" />
+                              <span className="text-xs text-gray-500 ml-1">(image)</span>
                             </div>
                           )}
-                          {question?.correct_answer ===
-                            option?.id?.toString() && (
-                            <CheckCircle className="h-4 w-4 text-green-600 ml-auto" />
+
+                          {isCorrect && (
+                            <CheckCircle className="h-5 w-5 text-green-600 ml-auto" />
                           )}
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-gray-500">
-                        No options available for this question.
-                      </p>
-                    )}
-                  </div>
-                )}
+                      );
+                    })
+                  ) : (
+                    <p className="text-sm text-gray-500">
+                      No options available for this question.
+                    </p>
+                  )}
+                </div>
+              )}
+
 
                 {question.answer_type === "text" && question.correct_answer && (
                   <div className="bg-gray-100 p-3 rounded mt-3">

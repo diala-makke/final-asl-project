@@ -58,8 +58,10 @@ getCurrentUser: () => api.get("/user"),
 export const userAPI = {
 getPurchasedLevels: (userId) => 
 api.get(`api/users/${userId}/purchased-levels`),
-createUser: (data) => api.post("api/users", data),
-
+createUser: (data) => api.post("api/users", data).catch(error => {
+  console.log("Full error response:", error.response);
+  throw error;
+}),
 changePassword: (data) => api.post("api/change-password", data),
 
 getRecentUsers: (limit = 10) => api.get(`api/users/recent?limit=${limit}`),
@@ -435,6 +437,10 @@ api.get(`api/admin/course/${courseId}/students-progress`),
 getAllStudentsInLevel: (levelId) =>
 api.get(`api/admin/level/${levelId}/students-progress`),
 
+
+getExamStats: () => api.get("api/admin/exams/stats"),
+
+
 };
 
 // INSTRUCTOR PROGRESS API
@@ -442,6 +448,8 @@ export const instructorAPI = {
 // Get all students’ progress in instructor's courses
 getStudentsProgressInCourses: (instructorId, courseId) =>
   api.get(`api/instructor/progress/courses/${instructorId}/${courseId}`),
+
+getStats: () => api.get("/api/instructor/stats"),
 
 
 // Get all students’ progress in a specific lesson owned by the instructor

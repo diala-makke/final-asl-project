@@ -30,7 +30,7 @@ const EntranceExam = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const examId = 3;
+  const examId = 7;
 
   const handleImageUpload = (questionId, event) => {
     const file = event.target.files[0];
@@ -738,7 +738,7 @@ const EntranceExam = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => navigate("/student/dashboard")}
+              onClick={() => navigate("/student/levels")}
               className={`bg-gradient-to-r ${getLevelColor(
                 userLevel
               )} text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all flex items-center mx-auto`}

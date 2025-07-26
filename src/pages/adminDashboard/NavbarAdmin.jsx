@@ -8,26 +8,21 @@ import {
   BookOpen,
   Megaphone,
   BarChart3,
-  User,
   Menu,
   X,
   LogOut,
-  Settings,
-  Bell,
-  FileText,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import { AuthContext } from "../../context/AuthContext";
 
 const NavbarAdmin = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState({
-    courses: false,
-    exams: false,
-  });
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [hoverTimeout, setHoverTimeout] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useContext(AuthContext);
@@ -38,6 +33,7 @@ const NavbarAdmin = () => {
     {
       name: "Courses",
       icon: BookOpen,
+      key: "courses",
       subItems: [
         { name: "Create Courses", href: "/admin/courses" },
         { name: "View/Edit Courses", href: "/admin/course-admin" },
@@ -46,6 +42,7 @@ const NavbarAdmin = () => {
     {
       name: "Exams",
       icon: BookOpen,
+      key: "exams",
       subItems: [
         { name: "Exams Admin", href: "/admin/exams-admin" },
         { name: "View Exams", href: "/admin/exams" },
@@ -68,11 +65,26 @@ const NavbarAdmin = () => {
     navigate("/login");
   };
 
-  const toggleDropdown = (menu) => {
-    setOpenDropdown((prev) => ({
-      ...prev,
-      [menu]: !prev[menu],
-    }));
+  const toggleDropdown = (key) => {
+    setActiveDropdown(activeDropdown === key ? null : key);
+  };
+
+  const closeDropdown = () => {
+    setActiveDropdown(null);
+  };
+
+  const handleMouseLeave = () => {
+    const timeout = setTimeout(() => {
+      closeDropdown();
+    }, 300);
+    setHoverTimeout(timeout);
+  };
+
+  const handleMouseEnter = () => {
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout);
+      setHoverTimeout(null);
+    }
   };
 
   useEffect(() => {
@@ -82,6 +94,12 @@ const NavbarAdmin = () => {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    // Close mobile menu when route changes
+    const unlisten = () => setIsOpen(false);
+    return unlisten;
+  }, [location]);
 
   return (
     <motion.nav
@@ -127,38 +145,50 @@ const NavbarAdmin = () => {
                     </Link>
                   );
                 } else if (item.subItems) {
+                  const isOpen = activeDropdown === item.key;
+                  const hasActiveChild = item.subItems.some(subItem => 
+                    isActive(subItem.href)
+                  );
+
                   return (
-                    <div key={item.name} className="relative">
+                    <div 
+                      key={item.name} 
+                      className="relative"
+                      onMouseLeave={handleMouseLeave}
+                      onMouseEnter={handleMouseEnter}
+                    >
                       <button
-                        onClick={() => toggleDropdown(item.name.toLowerCase())}
+                        onClick={() => toggleDropdown(item.key)}
                         className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center space-x-1 transition-colors ${
-                          item.subItems.some((subItem) =>
-                            isActive(subItem.href)
+                          isOpen || hasActiveChild
                             ? "bg-purple-50 text-purple-600 shadow-inner"
-                            : "text-gray-700 hover:text-purple-600 hover:bg-gray-100")
+                            : "text-gray-700 hover:text-purple-600 hover:bg-gray-100"
                         }`}
                       >
                         <item.icon className="h-4 w-4" />
                         <span>{item.name}</span>
-                        {openDropdown[item.name.toLowerCase()] ? (
+                        {isOpen ? (
                           <ChevronUp className="h-4 w-4" />
                         ) : (
                           <ChevronDown className="h-4 w-4" />
                         )}
                       </button>
                       <AnimatePresence>
-                        {openDropdown[item.name.toLowerCase()] && (
+                        {isOpen && (
                           <motion.div
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.2 }}
                             className="absolute left-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50 border border-gray-200"
+                            onMouseEnter={handleMouseEnter}
+                            onMouseLeave={handleMouseLeave}
                           >
                             {item.subItems.map((subItem) => (
                               <Link
                                 key={subItem.name}
                                 to={subItem.href}
+                                onClick={closeDropdown}
                                 className={`block px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-600 ${
                                   isActive(subItem.href)
                                     ? "bg-purple-50 text-purple-600"
@@ -180,16 +210,10 @@ const NavbarAdmin = () => {
 
             {/* Controls */}
             <div className="flex items-center space-x-2">
-              {/* <button className="relative p-2 rounded-full hover:bg-gray-100">
-                <Bell className="h-5 w-5 text-gray-600" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </button> */}
-              {/* <button className="p-2 rounded-full hover:bg-gray-100">
-                <Settings className="h-5 w-5 text-gray-600" />
-              </button> */}
               <button
                 onClick={handleLogout}
                 className="p-2 rounded-full hover:bg-red-100"
+                title="Logout"
               >
                 <LogOut className="h-5 w-5 text-red-600" />
               </button>
@@ -198,6 +222,7 @@ const NavbarAdmin = () => {
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="block min-[1272px]:hidden p-2 text-gray-600 hover:text-purple-600 hover:bg-gray-100 rounded-lg transition"
+                aria-label="Toggle menu"
               >
                 {isOpen ? (
                   <X className="h-5 w-5" />
@@ -237,35 +262,29 @@ const NavbarAdmin = () => {
                     </Link>
                   );
                 } else if (item.subItems) {
+                  const isOpen = activeDropdown === item.key;
                   return (
                     <div key={item.name} className="border-b border-gray-100">
                       <button
-                        onClick={() =>
-                          setOpenDropdown((prev) => ({
-                            ...prev,
-                            [item.name.toLowerCase()]:
-                              !prev[item.name.toLowerCase()],
-                          }))
-                        }
+                        onClick={() => toggleDropdown(item.key)}
                         className={`flex items-center justify-between w-full px-4 py-2 text-sm font-medium transition-colors ${
-                          item.subItems.some((subItem) =>
-                            isActive(subItem.href)
+                          isOpen || item.subItems.some(subItem => isActive(subItem.href))
                             ? "bg-purple-50 text-purple-600"
-                            : "text-gray-700 hover:bg-gray-100")
+                            : "text-gray-700 hover:bg-gray-100"
                         }`}
                       >
                         <div className="flex items-center">
                           <item.icon className="h-4 w-4 mr-2" />
                           {item.name}
                         </div>
-                        {openDropdown[item.name.toLowerCase()] ? (
+                        {isOpen ? (
                           <ChevronUp className="h-4 w-4" />
                         ) : (
                           <ChevronDown className="h-4 w-4" />
                         )}
                       </button>
                       <AnimatePresence>
-                        {openDropdown[item.name.toLowerCase()] && (
+                        {isOpen && (
                           <motion.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
@@ -302,5 +321,5 @@ const NavbarAdmin = () => {
     </motion.nav>
   );
 };
-                          
+
 export default NavbarAdmin;

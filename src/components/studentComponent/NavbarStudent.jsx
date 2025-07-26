@@ -156,7 +156,7 @@ console.log("Full URL:", `${import.meta.env.VITE_BACKEND_URL}/storage/${user?.pr
   )
 
   const navigationItems = [
-    { name: "Dashboard", path: "/student/dashboard", icon: BookOpen },
+    // { name: "Dashboard", path: "/student/dashboard", icon: BookOpen },
     { name: "Levels", path: "/student/levels", icon: Layers },
     // { name: "Practice", path: "/student/practice", icon: BookOpen },
     { name: "Announcements", path: "/student/announcements", icon: Bell },

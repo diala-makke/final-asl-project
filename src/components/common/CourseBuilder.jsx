@@ -140,15 +140,17 @@ console.log("Submitting course with instructor ID:", courseForm.user_id);
     try {
       const formData = {
         ...levelForm,
-        price: levelForm.is_paid ? levelForm.price : 0,
+        price: levelForm?.price > 0 ? levelForm.price : 0,
       };
+
+      console.log("formdata levels", formData)
 
       const res = await levelAPI.create(formData);
       const newLevel = res.data;
 
       setLevels([...levels, newLevel]);
       setLevelForm({ name: "", is_paid: false, price: 0 });
-      setSelectedLevel(newLevel);
+      setSelectedLevel(newLevel.level);
       setCourseForm((prev) => ({ ...prev, level_id: newLevel.id }));
       setCurrentStep(2);
     } catch (err) {
@@ -796,7 +798,7 @@ console.log("Submitting course with instructor ID:", courseForm.user_id);
                             {level.name}
                           </h4>
                           <p className="text-sm text-gray-600">
-                            {Number(level.is_paid) === 1
+                            {(level.price > 0)
                               ? `Paid ($${level.price})`
                               : "Free"}{" "}
                             –{" "}
