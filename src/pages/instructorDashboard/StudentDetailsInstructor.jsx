@@ -97,8 +97,8 @@ const StudentDetailInstructor = () => {
 
         <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50">
           <div className="flex items-center space-x-3">
-            <div className="p-3 bg-orange-100 rounded-full">
-              <Award className="h-6 w-6 text-orange-600" />
+            <div className="p-3 bg-purple-100 rounded-full">
+              <Award className="h-6 w-6 text-purple-600" />
             </div>
             <div>
               <p className="text-2xl font-bold text-gray-800">{student.streak}</p>
@@ -148,7 +148,7 @@ const StudentDetailInstructor = () => {
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
                   <div
-                    className="bg-gradient-to-r from-yellow-500 to-orange-500 h-2 rounded-full"
+                    className="bg-gradient-to-r from-yellow-500 to-purple-500 h-2 rounded-full"
                     style={{ width: `${area.currentScore}%` }}
                   />
                 </div>
@@ -268,9 +268,9 @@ const StudentDetailInstructor = () => {
             </div>
           </div>
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
               <span className="text-gray-700">Learning Style</span>
-              <span className="font-semibold text-orange-600">{student.learningPatterns?.learningStyle || 'Not available'}</span>
+              <span className="font-semibold text-purple-600">{student.learningPatterns?.learningStyle || 'Not available'}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-pink-50 rounded-lg">
               <span className="text-gray-700">Retention Rate</span>
@@ -303,7 +303,7 @@ const StudentDetailInstructor = () => {
                         : score >= 80
                           ? "bg-gradient-to-r from-blue-500 to-cyan-500"
                           : score >= 70
-                            ? "bg-gradient-to-r from-yellow-500 to-orange-500"
+                            ? "bg-gradient-to-r from-yellow-500 to-purple-500"
                             : "bg-gradient-to-r from-red-500 to-pink-500"
                     }`}
                     style={{ width: `${score}%` }}
@@ -357,7 +357,7 @@ const StudentDetailInstructor = () => {
             student.achievements.map((achievement) => (
               <div
                 key={achievement.id}
-                className="p-4 bg-gradient-to-br from-yellow-50 to-orange-50 rounded-lg border border-yellow-200"
+                className="p-4 bg-gradient-to-br from-yellow-50 to-purple-50 rounded-lg border border-yellow-200"
               >
                 <div className="text-center">
                   <div className="text-3xl mb-2">{achievement.icon}</div>

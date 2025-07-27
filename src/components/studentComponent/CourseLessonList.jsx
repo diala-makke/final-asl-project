@@ -36,7 +36,7 @@ const CourseLessonsList = ({ course, courseId, isPremium = false  }) => {
   return (
     <div className="space-y-4">
       {/* Course Header */}
-      <div className="bg-gradient-to-r from-yellow-400 to-orange-500 rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-r from-yellow-400 to-purple-500 rounded-2xl p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold">{course.title}</h2>
@@ -61,7 +61,7 @@ const CourseLessonsList = ({ course, courseId, isPremium = false  }) => {
                 ? "border-green-400"
                 : status === "locked"
                 ? "border-gray-300 opacity-70 cursor-not-allowed"
-                : "border-orange-300 hover:shadow-lg"
+                : "border-purple-300 hover:shadow-lg"
             }`}
           >
             <div className="flex items-center justify-between">
@@ -77,7 +77,7 @@ const CourseLessonsList = ({ course, courseId, isPremium = false  }) => {
               <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
               <div
                 className={`h-2 rounded-full transition-all duration-500 ${
-                  lesson.isCompleted ? "bg-green-500" : "bg-orange-500"
+                  lesson.isCompleted ? "bg-green-500" : "bg-purple-500"
                 }`}
                 style={{ width: `${lesson.isCompleted ? 100 : 0}%` }}
               ></div>
@@ -92,7 +92,7 @@ const CourseLessonsList = ({ course, courseId, isPremium = false  }) => {
                       ? "bg-gray-200"
                       : status === "completed"
                       ? "bg-green-500 hover:bg-green-600"
-                      : "bg-orange-500 hover:bg-orange-600"
+                      : "bg-purple-500 hover:bg-purple-600"
                   }`}
                 >
                   <Play className="h-5 w-5 text-white" />

@@ -15,17 +15,22 @@ const AnnouncementsInstructor = () => {
   const [activeTab, setActiveTab] = useState("all")
   const [filter, setFilter] = useState("all")
 
-  useEffect(() => {
-    const fetchAnnouncements = async () => {
-      if (!user) {
-        setLoading(false)
-        return
-      }
+ useEffect(() => {
+  const fetchAnnouncements = async () => {
+    if (!user) {
+      setLoading(false)
+      return
+    }
 
-      setLoading(true)
-      try {
-        const allResponse = await announcementAPI.getAll()
-        const allAnnouncements = (allResponse.data?.data || []).map(announcement => ({
+    setLoading(true)
+    try {
+      const allResponse = await announcementAPI.getAll()
+      const now = new Date()
+
+      const allAnnouncements = (allResponse.data?.data || [])
+        // Filter out cancelled or expired ones
+        .filter(a => a.status !== "cancelled" && (!a.date || new Date(a.date) >= now))
+        .map(announcement => ({
           id: announcement.id,
           title: announcement.title || "Untitled Announcement",
           description: announcement.description || "No description provided",
@@ -36,7 +41,6 @@ const AnnouncementsInstructor = () => {
           tags: announcement.tags ? announcement.tags.split(',') : [],
           type: getTypeFromStatus(announcement.status),
           isNew: isNewAnnouncement(announcement.date),
-          priority: getPriorityFromStatus(announcement.status),
           author: announcement.user_id === user.id ? "Me" : announcement.user?.name || "System",
           user_id: announcement.user_id,
           created_at: announcement.created_at,
@@ -44,19 +48,20 @@ const AnnouncementsInstructor = () => {
           delete_at: announcement.delete_at
         }))
 
-        setAnnouncements(allAnnouncements)
-        setMyAnnouncements(allAnnouncements.filter(a => a.user_id === user.id))
-      } catch (error) {
-        console.error("Error fetching announcements:", error)
-        setAnnouncements([])
-        setMyAnnouncements([])
-      } finally {
-        setLoading(false)
-      }
+      setAnnouncements(allAnnouncements)
+      setMyAnnouncements(allAnnouncements.filter(a => a.user_id === user.id))
+    } catch (error) {
+      console.error("Error fetching announcements:", error)
+      setAnnouncements([])
+      setMyAnnouncements([])
+    } finally {
+      setLoading(false)
     }
+  }
 
-    fetchAnnouncements()
-  }, [user])
+  fetchAnnouncements()
+}, [user])
+
 
   const getTypeFromStatus = (status) => {
     switch (status) {
@@ -67,14 +72,14 @@ const AnnouncementsInstructor = () => {
     }
   }
 
-  const getPriorityFromStatus = (status) => {
-    switch (status) {
-      case "published": return "medium"
-      case "pending": return "high"
-      case "cancelled": return "low"
-      default: return "medium"
-    }
-  }
+  // const getPriorityFromStatus = (status) => {
+  //   switch (status) {
+  //     case "published": return "medium"
+  //     case "pending": return "high"
+  //     case "cancelled": return "low"
+  //     default: return "medium"
+  //   }
+  // }
 
   const isNewAnnouncement = (dateString) => {
     if (!dateString) return false
@@ -83,6 +88,8 @@ const AnnouncementsInstructor = () => {
     const diffDays = Math.floor((now - announcementDate) / (1000 * 60 * 60 * 24))
     return diffDays <= 7
   }
+
+  
 
   const getAnnouncementIcon = (type) => {
     switch (type) {
@@ -104,14 +111,16 @@ const AnnouncementsInstructor = () => {
     }
   }
 
-  const getPriorityColor = (priority) => {
-    switch (priority) {
-      case "high": return "bg-red-100 text-red-800"
-      case "medium": return "bg-yellow-100 text-yellow-800"
-      case "low": return "bg-green-100 text-green-800"
-      default: return "bg-gray-100 text-gray-800"
-    }
-  }
+  // const getPriorityColor = (priority) => {
+  //   switch (priority) {
+  //     case "high": return "bg-red-100 text-red-800"
+  //     case "medium": return "bg-yellow-100 text-yellow-800"
+  //     case "low": return "bg-green-100 text-green-800"
+  //     default: return "bg-gray-100 text-gray-800"
+  //   }
+
+
+  // }
 
   const formatDate = (dateString) => {
     if (!dateString) return "No date specified"
@@ -122,6 +131,8 @@ const AnnouncementsInstructor = () => {
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
     })
   }
 
@@ -286,9 +297,9 @@ const AnnouncementsInstructor = () => {
                             NEW
                           </span>
                         )}
-                        <span className={`text-xs px-2 py-1 rounded-full font-medium ${getPriorityColor(announcement.priority)}`}>
+                        {/* <span className={`text-xs px-2 py-1 rounded-full font-medium `}>
                           {(announcement.priority ?? "medium").toUpperCase()}
-                        </span>
+                        </span> */}
                       </div>
                       <div className="flex items-center space-x-4 text-sm text-gray-600 mb-3">
                         <div className="flex items-center space-x-1">

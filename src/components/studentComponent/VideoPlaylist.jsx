@@ -170,7 +170,7 @@ const VideoPlaylist = forwardRef((props, ref, ) => {
                 </div>
                 <div className="w-full bg-gray-200 h-2 rounded-full">
                   <div
-                    className="bg-orange-500 h-2 rounded-full transition-all"
+                    className="bg-purple-500 h-2 rounded-full transition-all"
                     style={{
                       width: `${
                         progress.total_videos > 0
@@ -196,7 +196,7 @@ const VideoPlaylist = forwardRef((props, ref, ) => {
               <div
                 key={video.id}
                 className={`flex items-center p-3 border-l-4 ${
-                  isCurrent ? "border-orange-500 bg-orange-50" : "border-transparent hover:bg-gray-50"
+                  isCurrent ? "border-purple-500 bg-purple-50" : "border-transparent hover:bg-gray-50"
                 } transition-colors`}
               >
                 <div className="flex items-center space-x-3 flex-1">
@@ -218,7 +218,7 @@ const VideoPlaylist = forwardRef((props, ref, ) => {
                   )}
                 </div>
 
-                
+
                   {/* Icon */}
                   <div className={`${getVideoTypeColor(video.type)}`}>
                     {getVideoIcon(video.type)}

@@ -243,7 +243,7 @@ const ExamGradesAdmin = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-indigo-50">
         <NavbarInstructor />
         <div className="pt-16 p-8">
           <div className="animate-pulse">
@@ -261,8 +261,7 @@ const ExamGradesAdmin = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
-      <NavbarInstructor />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-indigo-50 mt-15">
 
       <div className="pt-16 p-8">
         <div className="max-w-7xl mx-auto">
@@ -294,7 +293,7 @@ const ExamGradesAdmin = () => {
                     placeholder="Search students or exams..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                   />
                 </div>
 
@@ -303,7 +302,7 @@ const ExamGradesAdmin = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                   >
                     <option value="recent">Most Recent</option>
                     <option value="oldest">Oldest First</option>
@@ -366,8 +365,8 @@ const ExamGradesAdmin = () => {
                         >
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
-                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
-                                <User className="h-5 w-5 text-purple-600" />
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                <User className="h-5 w-5 text-blue-600" />
                               </div>
                               <div className="ml-4">
                                 <div className="text-sm font-medium text-gray-900">
@@ -499,7 +498,7 @@ const ExamGradesAdmin = () => {
                     onClick={() => handlePageChange(page)}
                     className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                       currentPage === page
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                         : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
                     }`}
                   >

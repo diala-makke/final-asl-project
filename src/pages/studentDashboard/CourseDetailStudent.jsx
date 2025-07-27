@@ -73,7 +73,7 @@ const CourseDetailStudent = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 pt-20 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
       </div>
     )
   }
@@ -109,16 +109,16 @@ const CourseDetailStudent = () => {
         </div>
 
         {/* Course Header + Progress */}
-        <div className="bg-orange-100 p-4 rounded-xl mb-6">
+        <div className="bg-purple-100 p-4 rounded-xl mb-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold text-orange-800">{course.title}</h2>
+            <h2 className="text-xl font-semibold text-purple-800">{course.title}</h2>
             <span className="text-sm font-medium text-gray-700">
               {course.completedLessons} of {course.totalLessons} lessons completed
             </span>
           </div>
           <div className="w-full bg-gray-300 rounded-full h-2 mt-2">
             <div
-              className="bg-orange-500 h-2 rounded-full transition-all duration-500"
+              className="bg-purple-500 h-2 rounded-full transition-all duration-500"
               style={{ width: `${course.progress}%` }}
             />
           </div>

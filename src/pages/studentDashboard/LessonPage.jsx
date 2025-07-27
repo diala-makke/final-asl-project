@@ -249,7 +249,7 @@ navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, 
         <div className="min-h-screen bg-gray-50">
             <NavbarStudent />
             <div className="flex items-center justify-center h-96 pt-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
             </div>
         </div>
         )
@@ -265,7 +265,7 @@ navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, 
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">Chapter Not Found</h2>
                 <button
                 onClick={() =>   navigate(`/student/courses/${courseId}`)}
-                className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+                className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
                 >
                 Back to Courses
                 </button>
@@ -285,7 +285,7 @@ navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, 
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-4">
                 <button
-                    onClick={() => navigate(backUrl)}
+                    onClick={() => navigate(-1)}
                     className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
                     >
                     <ArrowLeft className="w-5 h-5 text-gray-600" />
@@ -333,7 +333,7 @@ navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, 
                                 onChange={handleSeek}
                                 onMouseDown={() => setIsScrubbing(true)}
                                 onMouseUp={() => setIsScrubbing(false)}
-                                className="w-full h-2 accent-orange-600 cursor-pointer"
+                                className="w-full h-2 accent-purple-600 cursor-pointer"
                                 />
 
 
@@ -405,7 +405,7 @@ navigate(`/student/courses/${courseId}/lessons/${lessonId}/video/${lesson.id}`, 
                             onClick={() => setActiveTab(tab.id)}
                             className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                             activeTab === tab.id
-                                ? "border-orange-500 text-orange-600 bg-orange-50"
+                                ? "border-purple-500 text-purple-600 bg-purple-50"
                                 : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                             }`}
                         >

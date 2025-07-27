@@ -18,7 +18,7 @@ import {
   PlayCircle,
 } from "lucide-react"
 import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
-import { courseAPI, lessonAPI, videoAPI } from "../../api"
+import { courseAPI, lessonAPI, videoAPI, instructorAPI } from "../../api"
 import { AuthContext } from "../../context/AuthContext"
 
 const CoursesInstructor = () => {
@@ -42,6 +42,62 @@ const CoursesInstructor = () => {
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({})
 
+  // Pagination State
+const [coursePage, setCoursePage] = useState(1);
+const [lessonPage, setLessonPage] = useState(1);
+const ITEMS_PER_PAGE = 6;
+
+
+// Paginate filtered courses
+const paginatedCourses = filteredCourses.slice(
+  (coursePage - 1) * ITEMS_PER_PAGE,
+  coursePage * ITEMS_PER_PAGE
+);
+
+// Paginate filtered lessons
+const paginatedLessons = filteredLessons.slice(
+  (lessonPage - 1) * ITEMS_PER_PAGE,
+  lessonPage * ITEMS_PER_PAGE
+);
+
+useEffect(() => {
+  setCoursePage(1); 
+}, [filteredCourses]);
+
+useEffect(() => {
+  setLessonPage(1);
+}, [filteredLessons]);
+
+
+
+  const fetchInstructorStats = async () => {
+  try {
+    const response = await instructorAPI.getStats();
+    const data = response.data;
+
+    
+   setStats({
+      totalCourses: data.courses || 0,
+      totalStudents: data.students || 0,
+      totalVideos: data.videos || 0,
+      averageCompletion: data.completion_rate || 0,
+      totalLessons: data.lessons || 0,
+      averageRating: data.average_rating || 0, 
+
+    });
+
+  } catch (error) {
+    console.error("Error fetching instructor stats:", error);
+    setStats({
+      totalCourses: 0,
+      totalStudents: 0,
+      totalVideos: 0,
+      averageCompletion: 0,
+    });
+  }
+};
+
+
   // Fetch instructor courses
 const fetchInstructorCourses = async () => {
   try {
@@ -50,6 +106,7 @@ const fetchInstructorCourses = async () => {
 
     console.log("Fetched courses:", allCourses);
     console.log("Instructor ID:", user?.id);
+    
 
     // Filter courses where user_id matches the instructor's ID
     const instructorCourses = allCourses.filter(course => 
@@ -79,7 +136,8 @@ const fetchInstructorCourses = async () => {
 
     setCourses(combinedCourses);
     setFilteredCourses(combinedCourses);
-    setStats(stats);
+    setStats(prev => ({ ...prev, ...stats }));
+
   } catch (error) {
     console.error("Error fetching instructor courses:", error);
     setCourses([]);
@@ -94,6 +152,7 @@ const fetchInstructorCourses = async () => {
   }
 };
 
+
 const formatDuration = (minutes) => {
   if (!minutes || isNaN(minutes)) return "N/A";
   const hrs = Math.floor(minutes / 60);
@@ -102,29 +161,43 @@ const formatDuration = (minutes) => {
 };
 
   // Fetch instructor lessons
- const fetchInstructorLessons = async () => {
+const fetchInstructorLessons = async () => {
   try {
     const response = await lessonAPI.getByUser(user?.id);
+
+    console.log("✅ Lessons response from API:", response.data); // 🧠 Log this!
+
     const lessonsWithFormattedDuration = response.data.map(lesson => ({
       ...lesson,
       duration: formatDuration(lesson.duration_minutes)
     }));
+
+    console.log("✅ Lessons with formatted duration:", lessonsWithFormattedDuration); // 🔍 Check this too
+
     setLessons(lessonsWithFormattedDuration);
     setFilteredLessons(lessonsWithFormattedDuration);
   } catch (error) {
-    console.error("Error fetching instructor lessons:", error);
+    console.error("❌ Error fetching instructor lessons:", error);
     setLessons([]);
     setFilteredLessons([]);
   }
 };
 
-  useEffect(() => {
-    if (user?.id) {
-      setLoading(true)
-      Promise.all([fetchInstructorCourses(), fetchInstructorLessons()])
-        .finally(() => setLoading(false))
-    }
-  }, [user?.id])
+
+useEffect(() => {
+  if (user?.id) {
+    setLoading(true);
+    Promise.all([
+      fetchInstructorCourses(),
+      fetchInstructorLessons(),
+      fetchInstructorStats(), // now fetching from Laravel backend
+    ])
+      .then(() => fetchCourseLessonStats())
+      .finally(() => setLoading(false));
+  }
+}, [user?.id]);
+
+
 
   // Filter and search courses
   useEffect(() => {
@@ -166,6 +239,8 @@ const formatDuration = (minutes) => {
           lesson.description.toLowerCase().includes(lessonSearchTerm.toLowerCase())
       })
 
+
+
       filtered.sort((a, b) => {
         switch (lessonSortBy) {
           case "recent":
@@ -183,21 +258,58 @@ const formatDuration = (minutes) => {
     }
   }, [lessons, lessonSearchTerm, lessonSortBy, activeTab])
 
+
+ const fetchCourseLessonStats = async () => {
+  try {
+    const response = await courseAPI.getWithLessonCount();
+    const lessonData = response.data;
+
+    let totalLessons = 0;
+
+   const updatedCourses = courses.map(course => {
+  const match = lessonData.find(c => c.id === course.id);
+  if (match) {
+    totalLessons += match.lessons_count || 0;
+    return {
+      ...course,
+      lessons_count: match.lessons_count,
+      duration_minutes: match.lessons_sum_duration_minutes,
+      is_paid_level: match.level?.is_paid ?? false 
+    };
+  }
+  return course;
+});
+
+
+    setCourses(updatedCourses);
+    setFilteredCourses(updatedCourses);
+
+    // update totalLessons in stats
+    setStats(prev => ({
+      ...prev,
+      totalLessons,
+    }));
+  } catch (error) {
+    console.error("Error fetching course lesson stats:", error);
+  }
+};
+
+
   const handleCreateCourse = () => {
     navigate("/instructor/course-builder")
   }
 
   const handleCreateLesson = () => {
-    navigate("/instructor/lesson-builder")
+    navigate("/instructor/course-builder")
   }
 
 const handleViewCourse = (courseId) => {
   navigate(`/instructor/courses/${courseId}`)
 }
 
-  const handleEditCourse = (courseId) => {
-    navigate(`/instructor/course/${courseId}/edit`)
-  }
+  // const handleEditCourse = (courseId) => {
+  //   navigate(`/instructor/course/${courseId}/edit`)
+  // }
 
   const handleDeleteCourse = async (courseId) => {
     if (window.confirm("Are you sure you want to delete this course?")) {
@@ -250,20 +362,20 @@ const handleViewLesson = async (lessonId) => {
   }
 }
 
-  const handleEditLesson = (lessonId) => {
-    navigate(`/instructor/lesson/${lessonId}/edit`)
-  }
+  // const handleEditLesson = (lessonId) => {
+  //   navigate(`/instructor/lesson/${lessonId}/edit`)
+  // }
 
-  const handleDeleteLesson = async (lessonId) => {
-    if (window.confirm("Are you sure you want to delete this lesson?")) {
-      try {
-        await lessonAPI.delete(lessonId)
-        setLessons(lessons.filter((lesson) => lesson.id !== lessonId))
-      } catch (err) {
-        alert("Error deleting lesson: " + err.message)
-      }
-    }
-  }
+  // const handleDeleteLesson = async (lessonId) => {
+  //   if (window.confirm("Are you sure you want to delete this lesson?")) {
+  //     try {
+  //       await lessonAPI.delete(lessonId)
+  //       setLessons(lessons.filter((lesson) => lesson.id !== lessonId))
+  //     } catch (err) {
+  //       alert("Error deleting lesson: " + err.message)
+  //     }
+  //   }
+  // }
 
   if (loading) {
     return (
@@ -289,8 +401,7 @@ const handleViewLesson = async (lessonId) => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <NavbarInstructor />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 mt-15">
 
       <div className="pt-16 p-8">
         <div className="max-w-7xl mx-auto">
@@ -354,7 +465,7 @@ const handleViewLesson = async (lessonId) => {
                 </div>
               </motion.div>
 
-              <motion.div
+              {/* <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
@@ -369,7 +480,7 @@ const handleViewLesson = async (lessonId) => {
                     <TrendingUp className="h-6 w-6 text-white" />
                   </div>
                 </div>
-              </motion.div>
+              </motion.div> */}
 
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -379,15 +490,42 @@ const handleViewLesson = async (lessonId) => {
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600 mb-1">Avg. Rating</p>
-                    <p className="text-3xl font-bold text-gray-800">{stats.averageRating}</p>
-                  </div>
+                   <p className="text-sm font-medium text-gray-600 mb-1">Total Lessons</p>
+                        <p className="text-3xl font-bold text-gray-800">
+                          {stats.totalLessons ?? 0}
+                        </p>
+                    </div>
                   <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center">
-                    <Star className="h-6 w-6 text-white" />
+                <PlayCircle className="h-6 w-6 text-white" />
                   </div>
                 </div>
               </motion.div>
+
+
+              {/* <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 border border-white/50 shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600 mb-1">Avg. Rating</p>
+                  <p className="text-3xl font-bold text-gray-800">
+                    {stats.averageRating > 0 ? stats.averageRating : "N/A"}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center">
+                  <Star className="h-6 w-6 text-white" />
+                </div>
+              </div>
+            </motion.div> */}
+
             </div>
+
+
+
+
           )}
 
           {/* Tabs */}
@@ -444,7 +582,7 @@ const handleViewLesson = async (lessonId) => {
                       <option value="recent">Recently Updated</option>
                       <option value="students">Most Students</option>
                       <option value="rating">Highest Rated</option>
-                      <option value="revenue">Highest Revenue</option>
+                      {/* <option value="revenue">Highest Revenue</option> */}
                       <option value="title">Alphabetical</option>
                     </>
                   ) : (
@@ -463,7 +601,8 @@ const handleViewLesson = async (lessonId) => {
           {activeTab === 'courses' && (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               <AnimatePresence>
-                {filteredCourses.map((course, index) => (
+                {paginatedCourses.map((course, index) => (
+                  console.log("Rendering course:", course.title, "Paid:", course.is_paid_level),
                   <motion.div
                     key={course.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -487,17 +626,23 @@ const handleViewLesson = async (lessonId) => {
                         {course.title?.slice(0, 2).toUpperCase() || "LS"}
                       </div>
                     )}
-                      {!course.is_paid && (
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full ml-2">
-                        Free
-                      </span>
-                    )}
+                      {!course.is_paid_level ? (
+                            <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full ml-2">
+                              In Free Level
+                            </span>
+                          ) : (
+                            <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full ml-2">
+                              In Paid Level
+                            </span>
+                          )}
+
+
 
                       <div className="absolute top-4 right-4">
                         <div className="relative">
-                          <button className="p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-colors">
+                          {/* <button className="p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-colors">
                             <MoreVertical className="h-4 w-4 text-gray-600" />
-                          </button>
+                          </button> */}
                         </div>
                       </div>
                     </div>
@@ -510,7 +655,7 @@ const handleViewLesson = async (lessonId) => {
                       </div>
 
                       {/* Course Stats */}
-                      <div className="grid grid-cols-2 gap-4 mb-4">
+                      {/* <div className="grid grid-cols-2 gap-4 mb-4">
                         <div className="text-center p-3 bg-blue-50 rounded-lg">
                           <div className="flex items-center justify-center mb-1">
                             <Users className="h-4 w-4 text-blue-600 mr-1" />
@@ -527,23 +672,23 @@ const handleViewLesson = async (lessonId) => {
                             {course.rating > 0 ? course.rating.toFixed(1) : "N/A"}
                           </p>
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* Course Details */}
                       <div className="space-y-2 mb-4">
                         <div className="flex items-center justify-between text-sm text-gray-600">
-                          <div className="flex items-center space-x-1">
+                          {/* <div className="flex items-center space-x-1">
                             <PlayCircle className="h-4 w-4" />
-                            <span>{course.lessons?.length || 0} lessons</span>
+                            <span>{course.lessons_count || 0} lessons</span>
                           </div>
                           <div className="flex items-center space-x-1">
                             <Clock className="h-4 w-4" />
-                            <span>{course.duration || "N/A"}</span>
-                          </div>
+                           <span>{formatDuration(course.duration_minutes)}</span>
+                          </div>   */}
                         </div>
                         <div className="flex items-center justify-between text-sm text-gray-600">
-                          <span>Completion Rate: {course.completionRate || 0}%</span>
-                          <span>Revenue: ${course.revenue || 0}</span>
+                          {/* <span>Completion Rate: {course.completionRate || 0}%</span> */}
+                          {/* <span>Revenue: ${course.revenue || 0}</span> */}
                         </div>
                       </div>
 
@@ -556,16 +701,16 @@ const handleViewLesson = async (lessonId) => {
                           className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-500 text-white py-2 px-4 rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center space-x-2"
                         >
                           <Eye className="h-4 w-4" />
-                          <span>View</span>
+                          <span>View/Edit</span>
                         </motion.button>
-                        <motion.button
+                        {/* <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={() => handleEditCourse(course.id)}
                           className="bg-green-600 text-white py-2 px-4 rounded-lg font-medium hover:shadow-lg transition-all"
                         >
                           <Edit className="h-4 w-4" />
-                        </motion.button>
+                        </motion.button> */}
                         <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
@@ -610,11 +755,33 @@ const handleViewLesson = async (lessonId) => {
             </div>
           )}
 
+            {activeTab === 'courses' && filteredCourses.length > ITEMS_PER_PAGE && (
+              <div className="flex justify-center mt-6">
+                <button
+                  onClick={() => setCoursePage(prev => Math.max(prev - 1, 1))}
+                  disabled={coursePage === 1}
+                  className="px-3 py-1 mx-1 bg-gray-200 rounded disabled:opacity-50"
+                >
+                  Prev
+                </button>
+                <span className="px-4 py-1 text-gray-600 font-semibold">
+                  Page {coursePage} of {Math.ceil(filteredCourses.length / ITEMS_PER_PAGE)}
+                </span>
+                <button
+                  onClick={() => setCoursePage(prev => Math.min(prev + 1, Math.ceil(filteredCourses.length / ITEMS_PER_PAGE)))}
+                  disabled={coursePage === Math.ceil(filteredCourses.length / ITEMS_PER_PAGE)}
+                  className="px-3 py-1 mx-1 bg-gray-200 rounded disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            )}
           {/* Lessons Grid */}
           {activeTab === 'lessons' && (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               <AnimatePresence>
-                {filteredLessons.map((lesson, index) => (
+                {paginatedLessons.map((lesson, index) => (
+                    console.log("🧾 Rendering lesson:", lesson),
                   <motion.div
                     key={lesson.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -668,7 +835,7 @@ const handleViewLesson = async (lessonId) => {
                             <span className="text-sm font-medium text-green-600">Duration</span>
                           </div>
                           <p className="text-lg font-bold text-gray-800">
-                            {lesson.duration || "N/A"}
+                    {lesson.duration || "N/A"}
                           </p>
                         </div>
                       </div>
@@ -735,6 +902,29 @@ const handleViewLesson = async (lessonId) => {
               )}
             </div>
           )}
+
+          {/* Pagination Controls for Lessons */}
+      {activeTab === 'lessons' && filteredLessons.length > ITEMS_PER_PAGE && (
+        <div className="flex justify-center mt-6">
+          <button
+            onClick={() => setLessonPage(prev => Math.max(prev - 1, 1))}
+            disabled={lessonPage === 1}
+            className="px-3 py-1 mx-1 bg-gray-200 rounded disabled:opacity-50"
+          >
+            Prev
+          </button>
+          <span className="px-4 py-1 text-gray-600 font-semibold">
+            Page {lessonPage} of {Math.ceil(filteredLessons.length / ITEMS_PER_PAGE)}
+          </span>
+          <button
+            onClick={() => setLessonPage(prev => Math.min(prev + 1, Math.ceil(filteredLessons.length / ITEMS_PER_PAGE)))}
+            disabled={lessonPage === Math.ceil(filteredLessons.length / ITEMS_PER_PAGE)}
+            className="px-3 py-1 mx-1 bg-gray-200 rounded disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      )}
         </div>
       </div>
     </div>

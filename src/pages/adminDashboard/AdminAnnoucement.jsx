@@ -337,6 +337,8 @@ const AnnouncementsAdmin = () => {
       month: "short",
       day: "numeric",
       year: "numeric",
+      hour12: false,
+      timeZone: "UTC",
     });
   };
 
@@ -345,6 +347,8 @@ const AnnouncementsAdmin = () => {
     return date.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
     });
   };
 

@@ -1,6 +1,5 @@
-"use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect , useContext} from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import { 
   ArrowLeft,
@@ -22,6 +21,8 @@ import {
 import NavbarInstructor from "../../components/instructorComponent/NavbarInstructor"
 import { courseAPI, lessonAPI } from "../../api"
 import AddLessonModal from "../adminDashboard/AddLessonModal"
+import { AuthContext } from "../../context/AuthContext"
+
 
 const CourseDetailInstructor = () => {
   const { courseId } = useParams()
@@ -38,6 +39,8 @@ const CourseDetailInstructor = () => {
   })
   const [activeTab, setActiveTab] = useState("content")
   const [showAddLessonModal, setShowAddLessonModal] = useState(false)
+  const { user } = useContext(AuthContext)
+
 
   const handleLessonAdded = (newLesson) => {
     setLessons(prev => [...prev, newLesson])
@@ -129,29 +132,40 @@ const CourseDetailInstructor = () => {
   }
 
  const handleDeleteLesson = async (lessonId, e) => {
-  e.stopPropagation();
+    e.stopPropagation(); // prevent card click navigation
+
+  const lesson = lessons.find((l) => l.id === lessonId);
+
+  //  Prevent if not the creator
+  const isCreator = lesson?.user_id === user?.id || lesson?.user?.id === user?.id;
+  if (!isCreator) {
+    alert("You don't have permission to delete this lesson.");
+    return;
+  }
+
   if (window.confirm("Are you sure you want to delete this lesson?")) {
     try {
       await lessonAPI.delete(lessonId);
-      fetchLessons(); 
-    } catch (error) {
-      console.error("Error deleting lesson:", error);
+      setLessons(lessons.filter((lesson) => lesson.id !== lessonId));
+    } catch (err) {
+      alert("Error deleting lesson: " + err.message);
     }
   }
 };
 
 
+
   const tabs = [
     { id: "content", label: "Content", icon: BookOpen },
-    { id: "students", label: "Students", icon: Users },
-    { id: "analytics", label: "Analytics", icon: BarChart2 },
+    // { id: "students", label: "Students", icon: Users },
+    // { id: "analytics", label: "Analytics", icon: BarChart2 },
     { id: "settings", label: "Settings", icon: Settings },
   ]
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 pt-20 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
       </div>
     )
   }
@@ -222,12 +236,15 @@ const CourseDetailInstructor = () => {
                       {formatDuration(lesson.duration_minutes)}
                     </span>
                   )}
+              {(lesson.user_id === user?.id || lesson.user?.id === user?.id) && (
                 <button 
                   onClick={(e) => handleDeleteLesson(lesson.id, e)}
                   className="text-red-600 hover:text-red-800 p-1 hover:bg-red-50 rounded"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+              )}
+
                 </div>
               </div>
               <div className="text-sm text-gray-600 pl-11 mb-2">
@@ -244,29 +261,29 @@ const CourseDetailInstructor = () => {
     </div>
   )
 
-  const renderStudentsTab = () => (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
-        <Users className="h-5 w-5 mr-2 text-purple-600" />
-        Students Enrolled ({course.students || 0})
-      </h3>
-      <div className="text-gray-600">
-        Student management features coming soon...
-      </div>
-    </div>
-  )
+  // const renderStudentsTab = () => (
+  //   <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  //     <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+  //       <Users className="h-5 w-5 mr-2 text-purple-600" />
+  //       Students Enrolled ({course.students || 0})
+  //     </h3>
+  //     <div className="text-gray-600">
+  //       Student management features coming soon...
+  //     </div>
+  //   </div>
+  // )
 
-  const renderAnalyticsTab = () => (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
-        <BarChart2 className="h-5 w-5 mr-2 text-purple-600" />
-        Course Analytics
-      </h3>
-      <div className="text-gray-600">
-        Analytics dashboard coming soon...
-      </div>
-    </div>
-  )
+  // const renderAnalyticsTab = () => (
+  //   <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  //     <h3 className="font-semibold text-gray-800 mb-4 flex items-center">
+  //       <BarChart2 className="h-5 w-5 mr-2 text-purple-600" />
+  //       Course Analytics
+  //     </h3>
+  //     <div className="text-gray-600">
+  //       Analytics dashboard coming soon...
+  //     </div>
+  //   </div>
+  // )
 
   const renderSettingsTab = () => (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -347,9 +364,9 @@ const CourseDetailInstructor = () => {
           </div>
 
           {/* Course Header */}
-          <div className="bg-orange-100 p-4 rounded-xl mb-6">
+          <div className="bg-purple-100 p-4 rounded-xl mb-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold text-orange-800">{course.title}</h2>
+              <h2 className="text-xl font-semibold text-purple-800">{course.title}</h2>
             </div>
             
             <div className="flex items-center justify-between mt-4">
@@ -392,8 +409,8 @@ const CourseDetailInstructor = () => {
 
           {/* Tab Content */}
           {activeTab === "content" && renderContentTab()}
-          {activeTab === "students" && renderStudentsTab()}
-          {activeTab === "analytics" && renderAnalyticsTab()}
+          {/* {activeTab === "students" && renderStudentsTab()}
+          {activeTab === "analytics" && renderAnalyticsTab()} */}
           {activeTab === "settings" && renderSettingsTab()}
 
           <AddLessonModal

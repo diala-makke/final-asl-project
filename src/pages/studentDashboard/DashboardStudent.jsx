@@ -15,11 +15,11 @@ const DashboardStudent = () => {
 
   const [levels, setLevels] = useState([])
   const [courses, setCourses] = useState([])
-  const [lessons, setLessons] = useState([]) // Lessons for the currently selected/active course in modal
+  const [lessons, setLessons] = useState([]) 
   const [loading, setLoading] = useState(true)
   const [progress, setProgress] = useState({
-    courses: [], // Progress for all courses in the current level
-    lessons: [], // Progress for lessons in the currently selected/active course (for modal)
+    courses: [], 
+    lessons: [], 
   })
   const [selectedCourse, setSelectedCourse] = useState(null) // The course whose lessons are shown in the modal
   const [showCourseModal, setShowCourseModal] = useState(false)

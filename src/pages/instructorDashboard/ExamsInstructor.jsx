@@ -267,8 +267,7 @@ const ExamsInstructor = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <NavbarInstructor />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 mt-15">
 
       <div className="pt-16 p-8">
         <div className="max-w-7xl mx-auto">

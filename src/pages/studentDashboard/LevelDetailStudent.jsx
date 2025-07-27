@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import {
   ArrowLeft,
   BookOpen,
@@ -45,7 +46,10 @@ const LevelDetailStudent = () => {
 
         // Fetch courses related to level
         const coursesResponse = await courseAPI.getCoursesByLevel(levelId);
-        const fetchedCourses = coursesResponse.data || [];
+        let fetchedCourses = coursesResponse.data || [];
+
+        // Sort courses by their ID or any other order field if available
+        fetchedCourses = fetchedCourses.sort((a, b) => a.id - b.id);
 
         const courseIds = fetchedCourses.map((c) => c.id);
         const progressResponse = await videoAPI.getBatchCourseProgress(
@@ -53,12 +57,21 @@ const LevelDetailStudent = () => {
         );
         const progressMap = progressResponse.data || {};
 
-        const augmentedCourses = fetchedCourses.map((course) => {
+        // Track previous course completion status
+        let previousCourseCompleted = true;
+
+        const augmentedCourses = fetchedCourses.map((course, index) => {
           const progress = progressMap[course.id] || {};
           const hasContent = (progress.total_lessons || 0) > 0;
           const isCompleted = hasContent
             ? progress.is_complete || false
             : false;
+
+          // First course is always unlocked
+          const isUnlocked = index === 0 ? true : previousCourseCompleted;
+
+          // Update the previous course completed status for next iteration
+          previousCourseCompleted = isCompleted;
 
           return {
             id: course.id,
@@ -67,12 +80,13 @@ const LevelDetailStudent = () => {
             duration: `${course.duration || 10} min`,
             emoji: "📘",
             isCompleted,
-            isUnlocked: true,
+            isUnlocked,
             completedChapters: progress.completed_lessons || 0,
             chapters: progress.total_lessons || 0,
             hasContent,
             xpReward: course.xp_reward || 0,
             difficulty: course.difficulty || "Medium",
+            order: index + 1, // Track course order
           };
         });
 
@@ -194,27 +208,16 @@ const LevelDetailStudent = () => {
                     <Clock className="h-4 w-4" />
                     <span>{totalEstimatedHours} min</span>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <Star className="h-4 w-4" />
-                    <span>{totalXPReward} XP Total</span>
-                  </div>
-                  {level.is_paid && (
-                    <div className="flex items-center space-x-2">
-                      <span className="text-sm font-medium px-2 py-1 rounded-full bg-white bg-opacity-30">
-                        ${level.price}
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
 
-            <div className="bg-white bg-opacity-20 rounded-xl p-6 text-center">
+            <div className="bg-white/20 bg-opacity-20 rounded-xl p-6 text-center">
               <div className="text-3xl font-bold mb-2">{levelProgress}%</div>
               <div className="text-sm opacity-90 mb-3">Level Progress</div>
               <div className="w-32 bg-white bg-opacity-30 rounded-full h-2">
                 <div
-                  className="bg-white h-2 rounded-full transition-all duration-500"
+                  className="bg-pink-500 h-2 rounded-full transition-all duration-500"
                   style={{ width: `${levelProgress}%` }}
                 ></div>
               </div>
@@ -231,7 +234,7 @@ const LevelDetailStudent = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8"
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8"
         >
           <div className="bg-white rounded-xl p-6 shadow-lg border border-purple-100">
             <div className="flex items-center space-x-3">
@@ -274,24 +277,6 @@ const LevelDetailStudent = () => {
               </div>
             </div>
           </div>
-
-          <div className="bg-white rounded-xl p-6 shadow-lg border border-orange-100">
-            <div className="flex items-center space-x-3">
-              <div className="p-3 bg-orange-100 rounded-full">
-                <Trophy className="h-6 w-6 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-800">
-                  {courses.reduce(
-                    (sum, course) =>
-                      sum + (course.isCompleted ? course.xpReward : 0),
-                    0
-                  )}
-                </p>
-                <p className="text-sm text-gray-600">XP Earned</p>
-              </div>
-            </div>
-          </div>
         </motion.div>
 
         {/* Courses Grid */}
@@ -330,15 +315,22 @@ const LevelDetailStudent = () => {
                       <div className="text-center">
                         <Lock className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                         <p className="text-gray-500 text-sm font-medium">
-                          Complete previous courses
+                          {index === 0
+                            ? "Coming soon"
+                            : "Complete previous course to unlock"}
                         </p>
                       </div>
                     </div>
                   )}
 
+                  {/* Course Number */}
+                  {/* <div className="absolute -top-3 -left-3 bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">
+                    {course.order}
+                  </div> */}
+
                   {/* Completed Badge */}
                   {course.isCompleted && course.hasContent && (
-                    <div className="absolute -top-3 -right-3 bg-green-500 text-white p-2 rounded-full shadow-lg">
+                    <div className="absolute -top-3 -right-3 bg-green-500 text-white p-2 rounded-full shadow-lg z-50">
                       <CheckCircle className="h-4 w-4" />
                     </div>
                   )}

@@ -170,7 +170,7 @@ const handleLessonAdded = (newLesson) => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 pt-20 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
       </div>
     )
   }
@@ -211,17 +211,17 @@ const handleLessonAdded = (newLesson) => {
           </div>
 
           {/* Course Header */}
-          <div className="bg-orange-100 p-4 rounded-xl mb-6">
+          <div className="bg-purple-100 p-4 rounded-xl mb-6">
             <div className="flex justify-between items-center">
               {isEditing ? (
                 <input
                   type="text"
                   value={editForm.title}
                   onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                  className="text-xl font-semibold bg-transparent border-b-2 border-orange-500 focus:outline-none w-full"
+                  className="text-xl font-semibold bg-transparent border-b-2 border-purple-500 focus:outline-none w-full"
                 />
               ) : (
-                <h2 className="text-xl font-semibold text-orange-800">{course.title}</h2>
+                <h2 className="text-xl font-semibold text-purple-800">{course.title}</h2>
               )}
               
               <div className="flex items-center gap-2">

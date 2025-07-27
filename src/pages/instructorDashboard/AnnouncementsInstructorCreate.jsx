@@ -12,6 +12,8 @@ import {
   Clock,
   Megaphone,
   Save,
+  ChevronRight,
+  ChevronLeft,
   AlertCircle,
   CalendarPlus,
   MessageSquare,
@@ -44,6 +46,9 @@ const AnnoucementsInstructorCreate = () => {
     thisWeek: 0,
   });
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const announcementsPerPage = 10;
+
 
   const calculateStats = (data) => {
     const today = new Date().toISOString().split("T")[0];
@@ -99,6 +104,8 @@ const AnnoucementsInstructorCreate = () => {
       announcement.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       announcement.status.toLowerCase().includes(searchTerm.toLowerCase());
 
+
+
     const matchesStatus =
       statusFilter === "all" || announcement.status === statusFilter;
 
@@ -122,14 +129,28 @@ const AnnoucementsInstructorCreate = () => {
     setError("");
   };
 
+   const formatDateForInput = (isoDateString) => {
+        const date = new Date(isoDateString);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+      };
+
   const handleOpenModal = (announcement = null) => {
     if (announcement) {
+
+     
+
+
       setEditingAnnouncement(announcement);
       setFormData({
         title: announcement.title || "",
         description: announcement.description || "",
         google_meet_link: announcement.google_meet_link || "",
-        date: announcement.date ? new Date(announcement.date).toISOString().slice(0, 16) : "",
+        date: announcement.date ? formatDateForInput(announcement.date) : "",
         status: announcement.status || "pending",
         user_id: user?.id || "", // Always set to logged-in instructor
       });
@@ -209,6 +230,8 @@ const AnnoucementsInstructorCreate = () => {
       month: "short",
       day: "numeric",
       year: "numeric",
+      hour12: false,
+      timeZone: "UTC",
     });
   };
 
@@ -217,6 +240,8 @@ const AnnoucementsInstructorCreate = () => {
     return date.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
     });
   };
 
@@ -226,6 +251,15 @@ const AnnoucementsInstructorCreate = () => {
     const diffInHours = (now - date) / (1000 * 60 * 60);
     return diffInHours <= 24;
   };
+
+
+  const indexOfLast = currentPage * announcementsPerPage
+  const indexOfFirst = indexOfLast - announcementsPerPage
+  const currentAnnouncements = filteredAnnouncements.slice(indexOfFirst, indexOfLast)
+  const totalPages = Math.ceil(filteredAnnouncements.length / announcementsPerPage)
+
+  const handlePageChange = (pageNumber) => setCurrentPage(pageNumber)
+
 
   const statusBadge = (status) => {
     const statusClasses = {
@@ -262,13 +296,13 @@ const AnnoucementsInstructorCreate = () => {
       title: "This Week",
       value: stats.thisWeek,
       icon: Clock,
-      color: "from-purple-500 to-purple-600",
-      bgColor: "from-purple-50 to-purple-100",
+      color: "from-blue-500 to-blue-600",
+      bgColor: "from-blue-50 to-blue-100",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 mt-15">
+    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-blue-200 to-indigo-200 mt-15">
       
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
@@ -322,7 +356,7 @@ const AnnoucementsInstructorCreate = () => {
                     placeholder="Search announcements..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                   />
                 </div>
               </div>
@@ -331,7 +365,7 @@ const AnnoucementsInstructorCreate = () => {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80 w-full"
+                  className="pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80 w-full"
                 >
                   <option value="all">All Statuses</option>
                   <option value="published">Published</option>
@@ -346,7 +380,7 @@ const AnnoucementsInstructorCreate = () => {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleOpenModal()}
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2"
+                  className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2"
                 >
                   <Plus className="h-5 w-5" />
                   <span>Add Announcement</span>
@@ -356,125 +390,176 @@ const AnnoucementsInstructorCreate = () => {
           </div>
 
           {/* Announcements Table */}
-          <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden">
-            {isLoading && announcements.length === 0 ? (
-              <div className="flex justify-center items-center py-16">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-              </div>
-            ) : (
-              <>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-gray-200">
-                      <tr>
-                        <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          ID
-                        </th>
-                        <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          Title
-                        </th>
-                        <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          Description
-                        </th>
-                        <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          Date & Time
-                        </th>
-                        <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          Status
-                        </th>
-                        <th className="text-center py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {sortedAnnouncements.map((announcement, index) => (
-                        <motion.tr
-                          key={announcement.id}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3, delay: index * 0.05 }}
-                          className="hover:bg-white/50 transition-all duration-200"
-                        >
-                          <td className="py-4 px-6">
-                            <span className="text-sm font-medium text-gray-600">#{announcement.id}</span>
-                          </td>
+        <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden">
+  {isLoading && announcements.length === 0 ? (
+    <div className="flex justify-center items-center py-16">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+  ) : (
+    <>
+      <div className="overflow-x-auto">
+        {/* Scrollable container with fixed height */}
+        <div className="max-h-[600px] overflow-y-auto">
+          <table className="w-full">
+            <thead className="bg-gradient-to-r from-blue-50 to-cyan-50 border-b border-gray-200 sticky top-0 z-10">
+              <tr>
+                <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  ID
+                </th>
+                <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  Title
+                </th>
+                <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  Description
+                </th>
+                <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  Date & Time
+                </th>
+                <th className="text-left py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="text-center py-4 px-6 font-semibold text-gray-700 text-sm uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {currentAnnouncements.map((announcement, index) => (
+                <motion.tr
+                  key={announcement.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                  className="hover:bg-white/50 transition-all duration-200"
+                >
+                  {/* Table cells remain the same */}
+                  <td className="py-4 px-6">
+                    <span className="text-sm font-medium text-gray-600">#{announcement.id}</span>
+                  </td>
+                  <td className="py-4 px-6">
+                    <span className="font-medium text-gray-800">{announcement.title}</span>
+                    {announcement.google_meet_link && (
+                      <a 
+                        href={announcement.google_meet_link} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="flex items-center text-sm text-blue-600 mt-1"
+                      >
+                        <Link className="h-3 w-3 mr-1" /> Meeting Link
+                      </a>
+                    )}
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="max-w-md">
+                      <p className="text-sm text-gray-800 line-clamp-2">
+                        {announcement.description.length > 100
+                          ? `${announcement.description.substring(0, 100)}...`
+                          : announcement.description}
+                      </p>
+                    </div>
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-gray-800 flex items-center">
+                        <Calendar className="h-3 w-3 mr-2 text-gray-400" />
+                        {formatDate(announcement.date)}
+                      </p>
+                      <p className="text-sm text-gray-500 flex items-center">
+                        <Clock className="h-3 w-3 mr-2 text-gray-400" />
+                        {formatTime(announcement.date)}
+                      </p>
+                    </div>
+                  </td>
+                  <td className="py-4 px-6">
+                    {statusBadge(announcement.status)}
+                    {isNew(announcement.date) && (
+                      <span className="inline-flex px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-medium border border-blue-200 ml-2 animate-pulse">
+                        NEW
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="flex justify-center space-x-2">
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => handleOpenModal(announcement)}
+                        className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                        title="Edit Announcement"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => handleDelete(announcement.id)}
+                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+                        title="Delete Announcement"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </motion.button>
+                    </div>
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+                    
+                    {totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white mt-4 rounded-xl">
+            <div className="text-sm text-gray-600">
+              Showing <span className="font-medium">{indexOfFirst + 1}-{Math.min(indexOfLast, filteredAnnouncements.length)}</span> of{' '}
+              <span className="font-medium">{filteredAnnouncements.length}</span> announcements
+            </div>
 
-                          <td className="py-4 px-6">
-                            <span className="font-medium text-gray-800">{announcement.title}</span>
-                            {announcement.google_meet_link && (
-                              <a 
-                                href={announcement.google_meet_link} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="flex items-center text-sm text-blue-600 mt-1"
-                              >
-                                <Link className="h-3 w-3 mr-1" /> Meeting Link
-                              </a>
-                            )}
-                          </td>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className={`p-2 rounded-lg border ${
+                  currentPage === 1
+                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+                aria-label="Previous page"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
 
-                          <td className="py-4 px-6">
-                            <div className="max-w-md">
-                              <p className="text-sm text-gray-800 line-clamp-2">
-                                {announcement.description.length > 100
-                                  ? `${announcement.description.substring(0, 100)}...`
-                                  : announcement.description}
-                              </p>
-                            </div>
-                          </td>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-9 h-9 rounded-xl font-semibold text-sm transition-all ${
+                    currentPage === page
+                      ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-500 shadow-md'
+                      : 'bg-white border border-gray-300 text-gray-700 hover:border-indigo-300'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
 
-                          <td className="py-4 px-6">
-                            <div className="space-y-1">
-                              <p className="text-sm font-medium text-gray-800 flex items-center">
-                                <Calendar className="h-3 w-3 mr-2 text-gray-400" />
-                                {formatDate(announcement.date)}
-                              </p>
-                              <p className="text-sm text-gray-500 flex items-center">
-                                <Clock className="h-3 w-3 mr-2 text-gray-400" />
-                                {formatTime(announcement.date)}
-                              </p>
-                            </div>
-                          </td>
-
-                          <td className="py-4 px-6">
-                            {statusBadge(announcement.status)}
-                            {isNew(announcement.date) && (
-                              <span className="inline-flex px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-medium border border-blue-200 ml-2 animate-pulse">
-                                NEW
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-4 px-6">
-                            <div className="flex justify-center space-x-2">
-                              <motion.button
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.9 }}
-                                onClick={() => handleOpenModal(announcement)}
-                                className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                                title="Edit Announcement"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </motion.button>
-                              <motion.button
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.9 }}
-                                onClick={() => handleDelete(announcement.id)}
-                                className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                                title="Delete Announcement"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </motion.button>
-                            </div>
-                          </td>
-                        </motion.tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className={`p-2 rounded-lg border ${
+                  currentPage === totalPages
+                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+                aria-label="Next page"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
                 {/* Empty State */}
-                {sortedAnnouncements.length === 0 && (
+                {currentAnnouncements.length === 0 && (
                   <div className="text-center py-16">
                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                       <Megaphone className="h-8 w-8 text-gray-400" />
@@ -488,7 +573,7 @@ const AnnoucementsInstructorCreate = () => {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleOpenModal()}
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2 mx-auto"
+                        className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2 mx-auto"
                       >
                         <Plus className="h-5 w-5" />
                         <span>Create First Announcement</span>
@@ -501,6 +586,40 @@ const AnnoucementsInstructorCreate = () => {
           </div>
         </div>
       </div>
+
+
+      {/* {totalPages > 1 && (
+      <div className="flex justify-center items-center py-4 gap-2 bg-white/70">
+        <button
+          onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+          disabled={currentPage === 1}
+          className="p-2 border rounded disabled:opacity-50"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+          <button
+            key={page}
+            onClick={() => setCurrentPage(page)}
+            className={`px-3 py-1 rounded ${
+              page === currentPage
+                ? 'bg-blue-600 text-white'
+                : 'bg-white border text-gray-700'
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+        <button
+          onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+          disabled={currentPage === totalPages}
+          className="p-2 border rounded disabled:opacity-50"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    )} */}
+
 
       {/* Add/Edit Modal */}
       <AnimatePresence>
@@ -560,7 +679,7 @@ const AnnoucementsInstructorCreate = () => {
                         type="text"
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
                         placeholder="Enter announcement title"
                         required
                       />
@@ -575,7 +694,7 @@ const AnnoucementsInstructorCreate = () => {
                       <textarea
                         value={formData.description}
                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors resize-none"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors resize-none"
                         placeholder="Enter announcement description..."
                         rows="6"
                         required
@@ -592,7 +711,7 @@ const AnnoucementsInstructorCreate = () => {
                         type="url"
                         value={formData.google_meet_link}
                         onChange={(e) => setFormData({ ...formData, google_meet_link: e.target.value })}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
                         placeholder="https://meet.google.com/..."
                       />
                     </div>
@@ -607,7 +726,7 @@ const AnnoucementsInstructorCreate = () => {
                         type="datetime-local"
                         value={formData.date}
                         onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
                         required
                       />
                     </div>
@@ -621,7 +740,7 @@ const AnnoucementsInstructorCreate = () => {
                       <select
                         value={formData.status}
                         onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                        className="w-full pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-colors"
+                        className="w-full pl-4 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
                         required
                       > 
                         <option value="published">Published</option>
@@ -655,7 +774,7 @@ const AnnoucementsInstructorCreate = () => {
                       disabled={isLoading}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="bg-gradient-to-r from-purple-600 to-pink-500 text-white px-8 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                      className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-8 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
                     >
                       {isLoading ? (
                         <>

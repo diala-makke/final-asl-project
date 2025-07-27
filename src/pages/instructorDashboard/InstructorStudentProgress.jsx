@@ -27,7 +27,7 @@ const InstructorStudentProgress = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
+  const [itemsPerPage] = useState(8);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState(searchParams.get("view") || "courses");
   const [selectedCourse, setSelectedCourse] = useState(
@@ -80,6 +80,8 @@ const InstructorStudentProgress = () => {
     fetchInitialData();
   }, []);
 
+
+  
   // Handle view mode or selection changes
   useEffect(() => {
     const params = new URLSearchParams();
@@ -271,10 +273,10 @@ useEffect(() => {
 
   if (isLoading && progressData.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-indigo-50">
         <div className="pt-16 p-8">
           <div className="flex justify-center items-center h-64">
-            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+            <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
           </div>
         </div>
       </div>
@@ -282,7 +284,7 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-indigo-50">
       {/* Student Details Modal */}
       <AnimatePresence>
         {isDetailModalOpen && (
@@ -318,7 +320,7 @@ useEffect(() => {
 
                 {detailsLoading ? (
                   <div className="flex justify-center items-center h-64">
-                    <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+                    <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
                   </div>
                 ) : (
                   <div className="space-y-6">
@@ -351,7 +353,7 @@ useEffect(() => {
                               >
                                 {studentProgressDetails?.progress?.completion_percentage || 0}%
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-base text-gray-500">
                                 {viewMode === "courses"
                                   ? `${studentProgressDetails?.progress?.completed_lessons || 0} of ${studentProgressDetails?.progress?.total_lessons || 0} lessons completed`
                                   : `${studentProgressDetails?.progress?.completed_videos || 0} of ${studentProgressDetails?.progress?.total_videos || 0} videos watched`}
@@ -369,7 +371,7 @@ useEffect(() => {
                               <div className="text-gray-900">
                                 {formatDate(studentProgressDetails?.progress?.last_activity)}
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-base text-gray-500">
                                 {studentProgressDetails?.progress?.last_activity_video || "No recent activity"}
                               </div>
                             </div>
@@ -388,7 +390,7 @@ useEffect(() => {
                             <div key={lesson.id} className="bg-white p-4 rounded-lg shadow">
                               <div className="flex justify-between items-center">
                                 <h4 className="font-medium">{lesson.title}</h4>
-                                <div className="text-sm">
+                                <div className="text-base">
                                   <span className="font-medium">
                                     {lesson.completed_videos || 0}/{lesson.total_videos || 0}
                                   </span> videos watched
@@ -396,7 +398,7 @@ useEffect(() => {
                               </div>
                               <div className="mt-2 w-full bg-gray-200 rounded-full h-2.5">
                                 <div
-                                  className="bg-purple-600 h-2.5 rounded-full"
+                                  className="bg-blue-600 h-2.5 rounded-full"
                                   style={{
                                     width: `${lesson.total_videos ? Math.round((lesson.completed_videos / lesson.total_videos) * 100) : 0}%`
                                   }}
@@ -418,7 +420,7 @@ useEffect(() => {
                             <div key={video.id} className="bg-white p-4 rounded-lg shadow">
                               <div className="flex justify-between items-center">
                                 <h4 className="font-medium">{video.title}</h4>
-                                <div className="text-sm">
+                                <div className="text-base">
                                   <span className="font-medium">
                                     {video.completed ? "Completed" : "Not Completed"}
                                   </span>
@@ -433,7 +435,7 @@ useEffect(() => {
                                 ></div>
                               </div>
                               {video.last_watched && (
-                                <div className="mt-2 text-sm text-gray-500">
+                                <div className="mt-2 text-base text-gray-500">
                                   Last watched: {formatDate(video.last_watched)}
                                 </div>
                               )}
@@ -458,7 +460,7 @@ useEffect(() => {
             animate={{ opacity: 1, y: 0 }}
             className="mb-8"
           >
-            <div className="mb-6">
+            <div className="mb-6 mt-15">
               <h1 className="text-4xl font-bold text-gray-800 mb-4">
                 Student Progress Tracking
               </h1>
@@ -481,7 +483,7 @@ useEffect(() => {
                     }}
                     className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                       viewMode === "courses"
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                         : "bg-transparent text-gray-700 hover:bg-gray-200"
                     }`}
                     disabled={isLoading}
@@ -497,7 +499,7 @@ useEffect(() => {
                     }}
                     className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                       viewMode === "lessons"
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
                         : "bg-transparent text-gray-700 hover:bg-gray-200"
                     }`}
                     disabled={isLoading || !selectedCourse}
@@ -512,7 +514,7 @@ useEffect(() => {
                     <select
                       value={selectedCourse || ""}
                       onChange={(e) => setSelectedCourse(Number(e.target.value))}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                       disabled={isLoading}
                     >
                       {courses.map((course) => (
@@ -532,7 +534,7 @@ useEffect(() => {
                           setSelectedCourse(newCourse);
                           setSelectedLesson(null);
                         }}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                         disabled={isLoading}
                       >
                         {courses.map((course) => (
@@ -546,7 +548,7 @@ useEffect(() => {
                       <select
                         value={selectedLesson || ""}
                         onChange={(e) => setSelectedLesson(Number(e.target.value))}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                         disabled={isLoading || !selectedCourse || lessons.length === 0}
                       >
                         {lessons.length > 0 ? (
@@ -571,7 +573,7 @@ useEffect(() => {
                     placeholder="Search students..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                     disabled={isLoading}
                   />
                 </div>
@@ -582,7 +584,7 @@ useEffect(() => {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white/80"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white/80"
                   disabled={isLoading}
                 >
                   <option value="recent">Most Recent</option>
@@ -596,191 +598,206 @@ useEffect(() => {
           </div>
 
           {/* Progress Table */}
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 overflow-hidden">
-            {isLoading ? (
-              <div className="flex justify-center items-center p-8">
-                <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-lg border border-white/50 overflow-hidden">
+        {isLoading ? (
+            <div className="flex justify-center items-center p-8">
+            <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+            </div>
+        ) : (
+            <div className="overflow-x-auto">
+            {/* Scrollable container with fixed height */}
+            <div className="max-h-[600px] overflow-y-auto">
                 <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+                <thead className="bg-gray-50 sticky top-0 z-10">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                         Student
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                         {viewMode === "courses" ? "Course" : "Lesson"} Progress
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                         Completion
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                         Last Activity
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    </th>
+                    {/* <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                         Details
-                      </th>
+                    </th> */}
                     </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
                     {currentItems.length > 0 ? (
-                      currentItems.map((item, index) => {
+                    currentItems.map((item, index) => {
                         const progress = item.progress || {};
                         return (
-                          <motion.tr
+                        <motion.tr
                             key={index}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: index * 0.05 }}
                             className="hover:bg-gray-50"
-                          >
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
-                                  <User className="h-5 w-5 text-purple-600" />
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">
-                                    {item.name || "N/A"}
-                                  </div>
-                                  <div className="text-sm text-gray-500">
-                                    {item.email || "N/A"}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                  {viewMode === "courses" ? (
-                                    <BookOpen className="h-5 w-5 text-blue-600" />
-                                  ) : (
-                                    <Layers className="h-5 w-5 text-blue-600" />
-                                  )}
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">
-                                    {viewMode === "courses"
-                                      ? progress.course_title || "N/A"
-                                      : progress.lesson_title || "N/A"}
-                                  </div>
-                                  <div className="text-sm text-gray-500">
-                                    {viewMode === "courses"
-                                      ? `${progress.completed_lessons || 0} of ${progress.total_lessons || 0} lessons`
-                                      : `${progress.completed_videos || 0} of ${progress.total_videos || 0} videos`}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div
-                                  className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${getProgressColor(
-                                    progress.completion_percentage || 0
-                                  )}`}
-                                >
-                                  {getProgressIcon(progress.completion_percentage || 0)}
-                                </div>
-                                <div className="ml-4">
-                                  <div
-                                    className={`text-sm font-bold ${getProgressColor(
-                                      progress.completion_percentage || 0
-                                    )}`}
-                                  >
-                                    {progress.completion_percentage || 0}%
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {progress.completed_videos || 0} videos watched
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
-                                  <Clock className="h-5 w-5 text-gray-600" />
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm text-gray-900">
-                                    {formatDate(progress.last_activity)}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {progress.last_activity_video || "No recent activity"}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <button
-                                onClick={() => handleViewDetails(item)}
-                                className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
-                                disabled={isLoading}
-                              >
-                                View Details
-                              </button>
-                            </td>
-                          </motion.tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan="5"
-                          className="px-6 py-4 text-center text-sm text-gray-500"
                         >
-                          No student progress data found
+                            <td className="px-6 py-6 whitespace-nowrap">
+                            <div className="flex items-center">
+                                <div className="flex-shrink-0 h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
+                                <User className="h-5 w-5 text-blue-600" />
+                                </div>
+                                <div className="ml-4">
+                                <div className="text-base font-medium text-gray-900">
+                                    {item.name || "N/A"}
+                                </div>
+                                <div className="text-base text-gray-500">
+                                    {item.email || "N/A"}
+                                </div>
+                                </div>
+                            </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                                <div className="flex-shrink-0 h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
+                                {viewMode === "courses" ? (
+                                    <BookOpen className="h-5 w-5 text-blue-600" />
+                                ) : (
+                                    <Layers className="h-5 w-5 text-blue-600" />
+                                )}
+                                </div>
+                                <div className="ml-4">
+                                <div className="text-base font-medium text-gray-900">
+                                    {viewMode === "courses"
+                                    ? progress.course_title || "N/A"
+                                    : progress.lesson_title || "N/A"}
+                                </div>
+                                <div className="text-base text-gray-500">
+                                    {viewMode === "courses"
+                                    ? `${progress.completed_lessons || 0} of ${progress.total_lessons || 0} lessons`
+                                    : `${progress.completed_videos || 0} of ${progress.total_videos || 0} videos`}
+                                </div>
+                                </div>
+                            </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                                <div
+                                className={`flex-shrink-0 h-12 w-12 rounded-full flex items-center justify-center ${getProgressColor(
+                                    progress.completion_percentage || 0
+                                )}`}
+                                >
+                                {getProgressIcon(progress.completion_percentage || 0)}
+                                </div>
+                                <div className="ml-4">
+                                <div
+                                    className={`text-base font-bold ${getProgressColor(
+                                    progress.completion_percentage || 0
+                                    )}`}
+                                >
+                                    {progress.completion_percentage || 0}%
+                                </div>
+                                <div className="text-sm text-gray-500">
+                                    {progress.completed_videos || 0} videos watched
+                                </div>
+                                </div>
+                            </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                                <div className="flex-shrink-0 h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center">
+                                <Clock className="h-5 w-5 text-gray-600" />
+                                </div>
+                                <div className="ml-4">
+                                <div className="text-base text-gray-900">
+                                    {formatDate(progress.last_activity)}
+                                </div>
+                                <div className="text-sm text-gray-500">
+                                    {progress.last_activity_video || "No recent activity"}
+                                </div>
+                                </div>
+                            </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                                {/* <button
+                                    onClick={() => handleViewDetails(item)}
+                                    className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    disabled={isLoading}
+                                >
+                                    View Details
+                                </button> */}
+                            </td>
+                        </motion.tr>
+                        );
+                    })
+                    ) : (
+                    <tr>
+                        <td
+                        colSpan="5"
+                        className="px-6 py-4 text-center text-base text-gray-500"
+                        >
+                        No student progress data found
                         </td>
-                      </tr>
+                    </tr>
                     )}
-                  </tbody>
+                </tbody>
                 </table>
-              </div>
-            )}
-          </div>
-
-          {/* Pagination */}
-          {!isLoading && totalPages > 1 && (
-            <div className="flex justify-center items-center space-x-2 mt-8">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg bg-white/80 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </motion.button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <motion.button
-                    key={page}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handlePageChange(page)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                      currentPage === page
-                        ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-                        : "bg-white/80 border border-gray-200 text-gray-700 hover:bg-white"
-                    }`}
-                  >
-                    {page}
-                  </motion.button>
-                )
-              )}
-
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-lg bg-white/80 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </motion.button>
             </div>
-          )}
+                 {/* Pagination */}
+               {!isLoading && totalPages > 1 && (
+  <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white mt-4 rounded-xl">
+    <div className="text-base text-gray-600">
+        Showing <span className="font-medium">{indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredData.length)}</span> of{' '}
+        <span className="font-medium">{filteredData.length}</span> students
+        </div>
+
+
+    <div className="flex items-center gap-1">
+      <button
+        onClick={() => handlePageChange(currentPage - 1)}
+        disabled={currentPage === 1}
+        className={`p-2 rounded-lg border ${
+          currentPage === 1
+            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+        }`}
+        aria-label="Previous page"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+
+      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+        <button
+          key={page}
+          onClick={() => handlePageChange(page)}
+          className={`w-9 h-9 rounded-xl font-semibold text-base transition-all ${
+            currentPage === page
+              ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-500 shadow-md'
+              : 'bg-white border border-gray-300 text-gray-700 hover:border-indigo-300'
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+
+      <button
+        onClick={() => handlePageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+        className={`p-2 rounded-lg border ${
+          currentPage === totalPages
+            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+        }`}
+        aria-label="Next page"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+)}
+            </div>
+        )}
+        </div>
+
+    
+
         </div>
       </div>
     </div>

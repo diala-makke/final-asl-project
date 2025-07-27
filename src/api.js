@@ -107,9 +107,9 @@ getById: (id) => api.get(`api/levels/${id}`),
 getCoursesByLevel: (levelId) => api.get(`api/levels/${levelId}/courses`),
 };
 
-// COURSE API
-export const courseAPI = {
-getAll: () => api.get("api/courses"),
+  // COURSE API
+  export const courseAPI = {
+  getAll: () => api.get("api/courses"),
 getById: (id) => api.get(`api/courses/${id}`),
 getCoursesByLevel: (levelId) => api.get(`/api/courses/level/${levelId}`),
 create: (data) => api.post("api/courses", data),
@@ -119,6 +119,7 @@ getLessonsByCourse: (courseId) => api.get(`api/courses/${courseId}/lessons`),
 markCompleted: (courseId) => api.post(`api/courses/${courseId}/completed`),
 reorder: (data) => api.put("api/courses/reorder", data),
 
+getWithLessonCount: () => api.get("/courses-with-lesson-count"),
 
 getTotalLearningHours: () => api.get("api/admin/learning-hours"),
 
