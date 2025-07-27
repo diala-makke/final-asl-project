@@ -16,6 +16,11 @@ const ReviewsSection = ({ videoId }) => {
   const [reviews, setReviews] = useState([])
   const [helpfulVotes, setHelpfulVotes] = useState({})
 
+  
+  const BACKEND_URL =
+    import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000";
+
+
   useEffect(() => {
     if (videoId) {
       ratingAPI.getVideoRatings(videoId).then((res) => setReviews(res.data))
@@ -221,7 +226,27 @@ const ReviewsSection = ({ videoId }) => {
           <div key={review.id} className="bg-white border border-gray-200 rounded-lg p-4">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <span className="text-blue-600 font-medium text-sm">{review.user?.name?.charAt(0)}</span>
+               <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-purple-100 text-purple-800 font-bold text-sm uppercase">
+                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden flex items-center justify-center">
+            {review.user?.profile_image ? (
+              <img
+                src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}/storage/${review.user.profile_image}`}
+                alt={review.user.name || "User"}
+                className="w-full h-full object-cover rounded-full"
+              />
+            ) : (
+              <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-semibold text-sm uppercase">
+                {review.user?.name
+                  ? review.user.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .substring(0, 2)
+                  : "U"}
+              </div>
+            )}
+          </div>
+                </div>
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">

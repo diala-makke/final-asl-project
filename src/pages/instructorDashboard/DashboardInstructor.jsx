@@ -149,7 +149,7 @@ useEffect(() => {
         id: student.id,
         name: student.name,
         course: data.courses[0]?.title || "LSL Course",
-        progress: Math.floor(Math.random() * 50) + 50,
+        // progress: Math.floor(Math.random() * 50) + 50,
       }));
       setRecentStudents(students);
     } catch (err) {
@@ -335,7 +335,7 @@ useEffect(() => {
                       <div className="flex-grow">
                         <h4 className="font-bold text-gray-800">{course.title}</h4>
                         <p className="text-sm text-gray-600 mt-1">
-                          {course.lessons_count || 0} lessons • {course.students_count || 0} students
+                          {course.lessons_count || 0} lessons 
                         </p>
                       </div>
                       <Link
@@ -389,7 +389,7 @@ useEffect(() => {
                         <h4 className="font-medium text-gray-800">{student.name}</h4>
                         <p className="text-xs text-gray-500">{student.course}</p>
                       </div>
-                      <div className="w-24">
+                      {/* <div className="w-24">
                         <div className="h-2 bg-gray-200 rounded-full">
                           <div 
                             className="h-2 rounded-full bg-green-500" 
@@ -397,7 +397,7 @@ useEffect(() => {
                           ></div>
                         </div>
                         <p className="text-xs text-gray-500 text-right mt-1">{student.progress}%</p>
-                      </div>
+                      </div> */}
                     </div>
                   ))
                 ) : (

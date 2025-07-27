@@ -21,6 +21,7 @@ const QASection = ({ videoId }) => {
     const fetchComments = async () => {
       try {
         const res = await commentAPI.getByVideo(videoId)
+        console.log("DATA QUESTION", res.data)
         const mapped = res.data.map((c, i) => ({
   id: i + 1,
   commentId: c.id,
@@ -28,7 +29,7 @@ const QASection = ({ videoId }) => {
   content: c.content,
   author: c.user_name || "Unknown",
   authorId: c.user_id, //  correct field
-  authorAvatar: "/placeholder.svg",
+  authorAvatar: c.userAvatar,
   timestamp: new Date(c.created_at).toLocaleString(),
   upvotes: 0,
   downvotes: 0,
@@ -84,7 +85,7 @@ const QASection = ({ videoId }) => {
         title: `Comment by ${c.user_name}`,
         content: c.content,
         author: c.user_name,
-        authorId: user.id, // 👈 this links the logged-in user
+        authorId: user.id, 
         authorAvatar: "/placeholder.svg",
         timestamp: new Date(c.created_at).toLocaleString(),
         upvotes: 0,
@@ -191,11 +192,31 @@ const QASection = ({ videoId }) => {
         {sorted.map((q) => {
           console.log("Logged in user ID:", user?.id)
           console.log("Comment author ID:", q.authorId)
+          console.log("QUESTION", q)
 
           return (
             <div key={q.id} className="bg-white border rounded p-4">
               <div className="flex gap-3">
-                <img src={q.authorAvatar} className="w-10 h-10 rounded-full" alt="avatar" />
+               <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center">
+                      {q?.authorAvatar ? (
+                            <img
+                              src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}/storage/${q?.authorAvatar}`}
+                              alt={q?.author || "User"}
+                              className="w-full h-full object-cover rounded-full"
+                            />
+                          ) : (
+                            <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-semibold text-sm uppercase">
+                              {q?.author 
+                                ? q?.author
+                                    .split(" ")
+                                    .map((n) => n[0])
+                                    .join("")
+                                    .substring(0, 2)
+                                : "U"}
+                            </div>
+                          )}
+                  </div>
+
                 <div className="flex-1">
                   <div className="flex justify-between items-center mb-1">
                     <h4 className="font-medium text-gray-900">{q.title}</h4>

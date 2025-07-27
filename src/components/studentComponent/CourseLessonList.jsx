@@ -36,7 +36,7 @@ const CourseLessonsList = ({ course, courseId, isPremium = false  }) => {
   return (
     <div className="space-y-4">
       {/* Course Header */}
-      <div className="bg-gradient-to-r from-yellow-400 to-purple-500 rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-r from-pink-400 to-purple-500 rounded-2xl p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold">{course.title}</h2>
