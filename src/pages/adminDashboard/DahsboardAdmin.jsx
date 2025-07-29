@@ -453,9 +453,9 @@ const handleRefresh = () => {
     icon: UserPlus,
     color: "from-blue-500 to-blue-600",
     bgColor: "from-blue-50 to-blue-100",
-    change: stats.totalUsers > 0
-      ? `${Math.round((stats.newUsersThisMonth / stats.totalUsers) * 100)}%`
-      : "0%",
+    // change: stats.totalUsers > 0
+    //   ? `${Math.round((stats.newUsersThisMonth / stats.totalUsers) * 100)}%`
+    //   : "0%",
     changeType: stats.newUsersThisMonth > 0 ? "increase" : "neutral",
   },
   {
@@ -464,7 +464,7 @@ const handleRefresh = () => {
     icon: BookOpen,
     color: "from-green-500 to-green-600",
     bgColor: "from-green-50 to-green-100",
-    change: "+5%", // You can replace this with a real calculation if needed
+    // change: "+5%", // You can replace this with a real calculation if needed
     changeType: "increase",
   },
   {
@@ -473,7 +473,7 @@ const handleRefresh = () => {
     icon: DollarSign,
     color: "from-purple-500 to-purple-600",
     bgColor: "from-purple-50 to-purple-100",
-    change: "+18%", // You can replace this with a real calculation if needed
+    // change: "+18%", // You can replace this with a real calculation if needed
     changeType: "increase",
   },
   {
@@ -482,9 +482,9 @@ const handleRefresh = () => {
   icon: Activity,
   color: "from-green-500 to-green-600",
   bgColor: "from-green-50 to-green-100",
-  change: stats.totalUsers > 0
-    ? `${Math.round((stats.activeInstructors / stats.totalUsers) * 100)}%`
-    : "0%",
+  // change: stats.totalUsers > 0
+  //   ? `${Math.round((stats.activeInstructors / stats.totalUsers) * 100)}%`
+  //   : "0%",
   changeType: stats.activeInstructors > 0 ? "increase" : "neutral",
 }
 
@@ -1249,7 +1249,7 @@ const userGrowthOptions = {
                       <h3 className="text-xl md:text-2xl font-bold text-gray-800 mb-1 md:mb-2">
                       {stats.activeInstructors?.toLocaleString() || 0}
                       </h3>
-                      <p className="text-sm md:text-base text-gray-600">Active Students</p>
+                      <p className="text-sm md:text-base text-gray-600">Active Users</p>
                     </div>
 
                     <div className="bg-purple-50 rounded-xl p-4 md:p-6 text-center">

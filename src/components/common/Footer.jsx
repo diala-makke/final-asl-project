@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { Hand, Facebook, Instagram, Youtube, Twitter, Mail, Phone, MapPin } from "lucide-react"
+import { Hand, Mail, Phone, MapPin } from "lucide-react"
 // eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion"
 
@@ -53,7 +53,7 @@ const Footer = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12 relative z-10">
         <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12"
           variants={container}
           initial="hidden"
           whileInView="show"
@@ -71,26 +71,6 @@ const Footer = () => {
               Bridging communities through Lebanese Sign Language education and awareness. Join us in creating an
               inclusive world.
             </p>
-
-            {/* Social Media */}
-            <div className="flex space-x-4">
-              {[
-                { icon: Facebook, href: "#", color: "hover:bg-blue-600" },
-                { icon: Instagram, href: "#", color: "hover:bg-pink-600" },
-                { icon: Youtube, href: "#", color: "hover:bg-red-600" },
-                { icon: Twitter, href: "#", color: "hover:bg-blue-400" },
-              ].map((social, index) => (
-                <motion.a
-                  key={index}
-                  href={social.href}
-                  className={`bg-white/10 backdrop-blur-sm p-3 rounded-full ${social.color} transition-all duration-300 border border-white/20`}
-                  whileHover={{ y: -3, scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <social.icon className="h-5 w-5" />
-                </motion.a>
-              ))}
-            </div>
           </motion.div>
 
           {/* Quick Links */}
@@ -119,38 +99,11 @@ const Footer = () => {
             </ul>
           </motion.div>
 
-          {/* Resources */}
-          <motion.div variants={item}>
-            <h3 className="text-xl font-bold mb-6 flex items-center">
-              <div className="h-2 w-8 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full mr-3"></div>
-              Resources
-            </h3>
-            <ul className="space-y-4">
-              {[
-                { name: "Sign Dictionary", path: "#" },
-                { name: "Video Tutorials", path: "#" },
-                { name: "Research Papers", path: "#" },
-                { name: "Events Calendar", path: "#" },
-                { name: "Practice Groups", path: "#" },
-              ].map((link) => (
-                <li key={link.name}>
-                  <a
-                    href={link.path}
-                    className="text-purple-200 hover:text-white transition-colors flex items-center group"
-                  >
-                    <span className="h-1 w-0 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full mr-0 group-hover:w-6 group-hover:mr-3 transition-all duration-300"></span>
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-          {/* Contact & Newsletter */}
+          {/* Contact */}
           <motion.div variants={item}>
             <h3 className="text-xl font-bold mb-6 flex items-center">
               <div className="h-2 w-8 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-full mr-3"></div>
-              Stay Connected
+              Contact Us
             </h3>
 
             {/* Contact Info */}
@@ -166,21 +119,6 @@ const Footer = () => {
               <div className="flex items-center text-purple-200">
                 <MapPin className="h-4 w-4 mr-3 text-yellow-400" />
                 <span className="text-sm">Beirut, Lebanon</span>
-              </div>
-            </div>
-
-            {/* Newsletter */}
-            <div>
-              <p className="text-purple-200 mb-4 text-sm">Subscribe to our newsletter for updates</p>
-              <div className="flex">
-                <input
-                  type="email"
-                  placeholder="Your email"
-                  className="flex-1 px-4 py-3 rounded-l-full text-gray-800 bg-white/90 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                />
-                <button className="bg-gradient-to-r from-yellow-400 to-orange-500 px-6 py-3 rounded-r-full hover:shadow-lg transition-all font-medium text-gray-900">
-                  Join
-                </button>
               </div>
             </div>
           </motion.div>
@@ -202,9 +140,6 @@ const Footer = () => {
               </a>
               <a href="#" className="text-purple-200 hover:text-white text-sm transition-colors">
                 Accessibility
-              </a>
-              <a href="#" className="text-purple-200 hover:text-white text-sm transition-colors">
-                Contact Us
               </a>
             </div>
           </div>

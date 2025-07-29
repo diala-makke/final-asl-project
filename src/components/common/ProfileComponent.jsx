@@ -215,7 +215,7 @@ import { userAPI } from "../../api";
         </div>
       </div> */}
 
-      <div className="mb-8">
+      {/* <div className="mb-8">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Support</h3>
         <div className="space-y-3">
           <ProfileMenuItem 
@@ -224,7 +224,7 @@ import { userAPI } from "../../api";
             onClick={() => console.log("Help")} 
           />
         </div>
-      </div>
+      </div> */}
 
       <div className="space-y-4">
         <button
@@ -690,7 +690,7 @@ const handleImageDelete = async () => {
 
  const handleLogout = () => {
   logout(); // this clears user and storage
-  window.location.href = "/login"; // or use navigate("/login") if using React Router
+  window.location.href = "/"; // or use navigate("/login") if using React Router
 };
 
 

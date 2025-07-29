@@ -116,13 +116,13 @@ const Home = () => {
             >
               <div className="relative">
                 {/* Main Illustration */}
-                <div className="relative z-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 shadow-2xl">
-                  <img
-                    src="https://www.shutterstock.com/image-vector/elderly-couple-man-woman-communicate-260nw-1866030931.jpg"
-                    alt="Lebanese Sign Language illustration"
-                    className="w-full h-auto rounded-2xl object-cover aspect-square"
-                  />
-                </div>
+               <div className="relative z-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 shadow-2xl">
+                <img
+                  src="/assets/images/home.png" // or whatever your image path is
+                  alt="Lebanese Sign Language illustration"
+                  className="w-full h-auto rounded-2xl object-cover aspect-square"
+                />
+              </div>
 
                 {/* Floating Cards */}
                 {[

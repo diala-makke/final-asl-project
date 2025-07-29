@@ -62,7 +62,7 @@ const NavbarAdmin = () => {
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/");
   };
 
   const toggleDropdown = (key) => {

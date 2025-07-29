@@ -238,7 +238,7 @@ const NavbarStudent = () => {
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/");
   };
 
   // Diamond/Gem SVG Component for XP display
