@@ -312,6 +312,54 @@ const About = () => {
             </motion.button>
           </div>
         </motion.div>
+        {/* Founder Profile Section */}
+<motion.div
+  className="grid md:grid-cols-2 gap-12 items-center mb-32 mt-8"
+  variants={container}
+  initial="hidden"
+  whileInView="show"
+  viewport={{ once: true, margin: "0px 0px -100px 0px" }}
+>
+  <motion.div variants={item} className="space-y-6">
+    <h2 className="text-3xl font-bold text-gray-800">
+      Meet Our Founder
+    </h2>
+    <div className="h-1 w-16 bg-gradient-to-r from-purple-600 to-pink-500 rounded-full"></div>
+    <p className="text-gray-600 leading-relaxed">
+      Sarah El-Khoury, a passionate advocate for deaf rights and Lebanese Sign Language, founded this initiative in 2015. 
+      Born to deaf parents, Sarah grew up immersed in LSL culture and has dedicated her life to preserving and promoting 
+      this beautiful language.
+    </p>
+    <p className="text-gray-600 leading-relaxed">
+      "My vision is to create bridges between the hearing and deaf communities in Lebanon through education and 
+      understanding. LSL isn't just a language - it's a vibrant part of our cultural heritage that deserves recognition 
+      and protection."
+    </p>
+  </motion.div>
+  
+  <motion.div 
+    variants={item} 
+    className="relative flex flex-col md:flex-row gap-6"
+  >
+    {/* Founder portrait */}
+    <div className="relative rounded-2xl overflow-hidden shadow-xl border-4 border-white w-full md:w-1/2 aspect-square">
+      <img
+        src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-1.2.1&auto=format&fit=crop&w=634&q=80"
+        alt="Diala Makke portrait"
+        className="w-full h-full object-cover"
+      />
+    </div>
+    
+    {/* Founder in action */}
+    <div className="relative rounded-2xl overflow-hidden shadow-xl border-4 border-white w-full md:w-1/2 aspect-square">
+      <img
+        src="https://images.unsplash.com/photo-1541178735493-479c1a27ed24?ixlib=rb-1.2.1&auto=format&fit=crop&w=634&q=80"
+        alt="Rasha Mostafa LSL"
+        className="w-full h-full object-cover"
+      />
+    </div>
+  </motion.div>
+</motion.div>
       </div>
     </div>
   )

@@ -1,8 +1,8 @@
 import { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
-  // eslint-disable-next-line no-unused-vars
-    import { motion } from "framer-motion"
-    import {
+// eslint-disable-next-line no-unused-vars
+import { motion } from "framer-motion";
+import {
   Eye,
   EyeOff,
   Mail,
@@ -38,47 +38,39 @@ const Signup = () => {
 
   const { login } = useContext(AuthContext);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+    setSuccess("");
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError("");
-  setSuccess("");
+    console.log("🔄 Sending form data:", formData);
 
-  console.log("🔄 Sending form data:", formData);
+    try {
+      // Step 1: Register user using authAPI
+      const registerResponse = await authAPI.signup(formData);
+      console.log(" Registered successfully:", registerResponse.data);
 
-  try {
-    // Step 1: Register user using authAPI
-    const registerResponse = await authAPI.signup(formData);
-    console.log(" Registered successfully:", registerResponse.data);
-
-    // Step 2: Auto-login using authAPI
-    const loginResponse = await authAPI.login({
-      email: formData.email,
-      password: formData.password,
-    });
-
-    const { access_token, user } = loginResponse.data;
-
-    // Step 3: Save user in context and localStorage
-    login(access_token, user, true);
-
-    setSuccess("Account created successfully! Redirecting to entrance exam...");
-    setTimeout(() => {
-      navigate("/entrance-exam");
-    }, 2000);
-
-  } catch (err) {
-    console.error("❌ Registration or auto-login error:", err);
-    if (err.response && err.response.data) {
-      setError(err.response.data.message || "An error occurred. Please try again.");
-    } else {
-      setError("Network error or server crash. See console for details.");
+      setSuccess("Account created! Enter the code sent to your email.");
+      navigate("/verify-email", {
+        state: {
+          email: formData.email,
+          password: formData.password,
+        },
+      });
+    } catch (err) {
+      console.error("❌ Registration or auto-login error:", err);
+      if (err.response && err.response.data) {
+        setError(
+          err.response.data.message || "An error occurred. Please try again."
+        );
+      } else {
+        setError("Network error or server crash. See console for details.");
+      }
+    } finally {
+      setIsLoading(false);
     }
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -111,7 +103,7 @@ const handleSubmit = async (e) => {
       </div> */}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-       <div className="flex justify-center items-center min-h-[calc(100vh-8rem)]">
+        <div className="flex justify-center items-center min-h-[calc(100vh-8rem)]">
           {/* Left Side - Signup Form */}
           <motion.div
             initial={{ opacity: 0, x: -50 }}
@@ -124,7 +116,9 @@ const handleSubmit = async (e) => {
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-purple-600 to-pink-500 rounded-2xl mb-4">
                   <Hand className="h-8 w-8 text-white" />
                 </div>
-                <h1 className="text-3xl font-bold text-gray-800 mb-2">Create Account</h1>
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                  Create Account
+                </h1>
                 <p className="text-gray-600">Join the LSL Connect community</p>
               </div>
 
@@ -241,7 +235,10 @@ const handleSubmit = async (e) => {
                 <div className="text-center mt-6">
                   <p className="text-gray-600">
                     Already have an account?{" "}
-                    <Link to="/login" className="text-purple-600 hover:text-purple-800 font-medium">
+                    <Link
+                      to="/login"
+                      className="text-purple-600 hover:text-purple-800 font-medium"
+                    >
                       Sign in here
                     </Link>
                   </p>
@@ -260,7 +257,10 @@ const handleSubmit = async (e) => {
 
 const InputField = ({ icon, extraIcon, label, ...props }) => (
   <div>
-    <label htmlFor={props.id} className="block text-sm font-medium text-gray-700 mb-2">
+    <label
+      htmlFor={props.id}
+      className="block text-sm font-medium text-gray-700 mb-2"
+    >
       {label}
     </label>
     <div className="relative">

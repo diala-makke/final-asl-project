@@ -51,6 +51,7 @@ logout: () => {
   return Promise.resolve();
 },
 getCurrentUser: () => api.get("/user"),
+verify: (data) => api.post("api/verify", data),
 };
 
 // USER APIS

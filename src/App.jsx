@@ -74,6 +74,7 @@ import InstructorStudentProgress from "./pages/instructorDashboard/InstructorStu
 import AnnoucementsInstructorCreate from "./pages/instructorDashboard/AnnouncementsInstructorCreate";
 import AnnouncementsStudent from "./pages/studentDashboard/AnnouncementsStudent";
 import JobsAdmin from "./pages/adminDashboard/JobsAdmin";
+import VerifyEmail from "./pages/VerifyEmail";
 
 
 
@@ -118,6 +119,7 @@ const AppContent = () => {
           <Route path="/forgot-pass" element={<ForgotPassword />} />
           <Route path="/student/payment-success" element={<PaymentSuccess />} />
           <Route path="/student/payment-failed" element={<PaymentFailed />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
 
           
 
@@ -201,7 +203,8 @@ const AppContent = () => {
               <StudentProgressAdmin />
             </ProtectedRoutes>
           }
-        />
+        /><Route path="/verify-email" element={<VerifyEmail />} />
+
           {/* Instructor */}
           <Route path="/instructor/dashboard" element={<ProtectedRoutes allowedRoles={["instructor"]}><DashboardInstructor /></ProtectedRoutes>} />
           <Route path="/instructor/announcements" element={<ProtectedRoutes allowedRoles={["instructor"]}><AnnouncementInstructor /></ProtectedRoutes>} />
