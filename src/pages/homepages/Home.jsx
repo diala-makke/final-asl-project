@@ -1,20 +1,20 @@
-"use client"
-
 import { ArrowRight, BookOpen, Users, MessageSquare, Hand, Star } from "lucide-react"
 import { Link } from "react-router-dom"
 import SignCard from "../../components/common/SignCard"
-import { motion } from "framer-motion"
+ // eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from "framer-motion"
 import { useState } from "react" // Import useState
 import JobApplicationModal from "../../components/common/JobApplicationModal" // Import the new modal component
+import homeImage from '../../assets/images/home.png';
 
 const Home = () => {
   const [isJobModalOpen, setIsJobModalOpen] = useState(false) // State for modal visibility
 
-  const featuredSigns = [
-    { id: 1, word: "Hello", description: "Wave your hand with palm facing outward" },
-    { id: 2, word: "Thank You", description: "Touch your lips with fingertips, then extend hand outward" },
-    { id: 3, word: "Please", description: "Rub your chest in a circular motion with your palm" },
-  ]
+  // const featuredSigns = [
+  //   { id: 1, word: "Hello", description: "Wave your hand with palm facing outward" },
+  //   { id: 2, word: "Thank You", description: "Touch your lips with fingertips, then extend hand outward" },
+  //   { id: 3, word: "Please", description: "Rub your chest in a circular motion with your palm" },
+  // ]
 
   const container = {
     hidden: { opacity: 0 },
@@ -74,7 +74,7 @@ const Home = () => {
               <div className="flex flex-col sm:flex-row gap-4">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                   <Link
-                    to="/learn"
+                    to="/signup"
                     className="inline-flex items-center justify-center bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 px-8 py-4 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                   >
                     Start Learning
@@ -92,7 +92,7 @@ const Home = () => {
                 </motion.div>
               </div>
 
-              <motion.div
+              {/* <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.8 }}
@@ -111,7 +111,7 @@ const Home = () => {
                     <div className="text-sm text-purple-200">{stat.label}</div>
                   </div>
                 ))}
-              </motion.div>
+              </motion.div> */}
             </motion.div>
 
             <motion.div
@@ -122,11 +122,7 @@ const Home = () => {
             >
               <div className="relative">
                 <div className="relative z-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 shadow-2xl">
-                  <img
-                    src="/assets/images/home.png" // or whatever your image path is
-                    alt="Lebanese Sign Language illustration"
-                    className="w-full h-auto rounded-2xl object-cover aspect-square"
-                  />
+                 <img src={homeImage} alt="Lebanese Sign Language illustration" />
                 </div>
 
                 {[
@@ -229,12 +225,12 @@ const Home = () => {
                   <h3 className="text-2xl font-bold mb-4 text-gray-800">{feature.title}</h3>
                   <p className="text-gray-600 leading-relaxed mb-6 flex-grow">{feature.description}</p>
                   <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-gray-200 to-transparent my-4"></div>
-                  <Link
+                  {/* <Link
                     to="/learn"
                     className="text-purple-600 font-medium inline-flex items-center hover:text-purple-800 transition-colors"
                   >
                     Learn more <ArrowRight className="ml-1 h-4 w-4" />
-                  </Link>
+                  </Link> */}
                 </div>
               </motion.div>
             ))}
@@ -242,7 +238,7 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="py-20 bg-gradient-to-br from-purple-50 to-pink-50">
+      {/* <section className="py-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center mb-16"
@@ -256,9 +252,9 @@ const Home = () => {
             <p className="text-gray-600 max-w-2xl mx-auto text-lg">
               Master these common Lebanese Sign Language expressions to begin your journey
             </p>
-          </motion.div>
+          </motion.div> */}
 
-          <motion.div
+          {/* <motion.div
             className="grid md:grid-cols-3 gap-8"
             variants={container}
             initial="hidden"
@@ -275,9 +271,9 @@ const Home = () => {
                 />
               </motion.div>
             ))}
-          </motion.div>
+          </motion.div> */}
 
-          <motion.div
+          {/* <motion.div
             className="mt-16 text-center"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -292,7 +288,7 @@ const Home = () => {
             </Link>
           </motion.div>
         </div>
-      </section>
+      </section> */}
 
       <section className="py-20 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -311,18 +307,18 @@ const Home = () => {
                   viewport={{ once: true }}
                   transition={{ duration: 0.6, delay: 0.3 }}
                 >
-                  <h2 className="text-4xl font-bold mb-6">Join Our Growing Community</h2>
+                  <h2 className="text-4xl font-bold mb-6">Join Our Growing Platform</h2>
                   <div className="h-1.5 w-24 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full mb-8"></div>
                   <p className="text-xl mb-8 text-purple-100 leading-relaxed">
-                    Connect with learners, teachers, and native signers of Lebanese Sign Language. Our vibrant community
+                    Connect with learners, teachers, and native signers of Lebanese Sign Language. Our vibrant platform
                     offers:
                   </p>
                   <ul className="space-y-3 mb-8">
                     {[
-                      "Interactive learning sessions",
-                      "Cultural exchange opportunities",
-                      "Practice partners",
-                      "Expert guidance",
+                      "Self-paced video courses to learn at your own speed",
+                      "Cultural exchange opportunities to connect and understand context",
+                      "Exam testing to assess what you've learned",
+                      "Progress tracking to help you stay motivated and see how far you've come",
                     ].map((item, index) => (
                       <li key={index} className="flex items-center">
                         <div className="w-6 h-6 bg-yellow-400/20 rounded-full flex items-center justify-center mr-3">
@@ -334,7 +330,7 @@ const Home = () => {
                   </ul>
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                     <Link
-                      to="/community"
+                      to="/signup"
                       className="inline-flex items-center justify-center bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 px-8 py-4 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                     >
                       Get Involved <ArrowRight className="ml-2 h-6 w-6" />
@@ -344,7 +340,7 @@ const Home = () => {
               </div>
               <div className="relative min-h-[400px]">
                 <img
-                  src="https://image.shutterstock.com/image-vector/boy-girl-communicate-using-sign-260nw-1863317374.jpg"
+                  src="https://www.shutterstock.com/image-vector/deaf-mute-communication-giant-ear-600nw-2314627499.jpg"
                   alt="LSL Community"
                   className="absolute inset-0 w-full h-full object-cover"
                 />

@@ -95,7 +95,7 @@ const handleSubmit = async (e) => {
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-yellow-200/30 to-orange-200/30 rounded-full -translate-x-1/2 translate-y-1/2"></div>
 
       {/* Top Wave */}
-      <div className="absolute top-16 left-0 right-0 overflow-hidden">
+      {/* <div className="absolute top-16 left-0 right-0 overflow-hidden">
         <svg
           className="relative block w-full h-40 transform rotate-180"
           viewBox="0 0 1440 320"
@@ -106,12 +106,12 @@ const handleSubmit = async (e) => {
             fill="#6366f1"
             opacity="0.9"
           />
-          {/* Additional wave layers */}
+         
         </svg>
-      </div>
+      </div> */}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[calc(100vh-8rem)]">
+       <div className="flex justify-center items-center min-h-[calc(100vh-8rem)]">
           {/* Left Side - Signup Form */}
           <motion.div
             initial={{ opacity: 0, x: -50 }}

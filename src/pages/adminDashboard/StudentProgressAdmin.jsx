@@ -211,6 +211,29 @@ const StudentProgressAdmin = () => {
     })
   }
 
+  // Add this near your imports
+const exportToCSV = (data, filename) => {
+  const headers = Object.keys(data[0]).join(",") + "\n"
+  const rows = data.map(item => 
+    Object.values(item).map(value => 
+      typeof value === 'string' ? `"${value.replace(/"/g, '""')}"` : value
+    ).join(",")
+  ).join("\n")
+  
+  const csvContent = headers + rows
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  
+  const link = document.createElement("a")
+  link.setAttribute("href", url)
+  link.setAttribute("download", filename)
+  link.style.visibility = "hidden"
+  
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
   const getProgressColor = (percentage) => {
     if (percentage >= 80) return "bg-green-100 text-green-800 border border-green-200"
     if (percentage >= 50) return "bg-yellow-100 text-yellow-800 border border-yellow-200"
@@ -259,19 +282,68 @@ const StudentProgressAdmin = () => {
             >
               <div className="p-8">
                 <div className="flex justify-between items-start mb-8">
-                  <div>
-                    <h2 className="text-3xl font-bold text-gray-800">
-                      {selectedStudent?.name || "Student Details"}
-                    </h2>
-                    <p className="text-gray-600">{selectedStudent?.email}</p>
-                  </div>
-                  <button 
-                    onClick={() => setIsDetailModalOpen(false)}
-                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                  >
-                    <X className="h-6 w-6 text-gray-500" />
-                  </button>
-                </div>
+                        <div>
+                            <h2 className="text-3xl font-bold text-gray-800">
+                            {selectedStudent?.name || "Student Details"}
+                            </h2>
+                            <p className="text-gray-600">{selectedStudent?.email}</p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                            onClick={() => {
+                                let exportData = []
+                                
+                                if (viewMode === "courses" && studentProgressDetails?.lessons) {
+                                exportData = studentProgressDetails.lessons.map(lesson => ({
+                                    lesson_id: lesson.id,
+                                    lesson_title: lesson.title,
+                                    videos_completed: lesson.completed_videos || 0,
+                                    total_videos: lesson.total_videos || 0,
+                                    completion_percentage: lesson.total_videos 
+                                    ? Math.round((lesson.completed_videos / lesson.total_videos) * 100)
+                                    : 0
+                                }))
+                                } else if (viewMode === "levels" && studentProgressDetails?.courses) {
+                                exportData = studentProgressDetails.courses.map(course => ({
+                                    course_id: course.id,
+                                    course_title: course.title,
+                                    completion_percentage: course.completion_percentage || 0
+                                }))
+                                }
+                                
+                                if (exportData.length > 0) {
+                                exportToCSV(
+                                    exportData,
+                                    `student_${selectedStudent.student_id}_${viewMode}_${
+                                    viewMode === "courses" ? selectedCourse : selectedLevel
+                                    }_details.csv`
+                                )
+                                }
+                            }}
+                            disabled={detailsLoading || 
+                                (viewMode === "courses" && !studentProgressDetails?.lessons?.length) ||
+                                (viewMode === "levels" && !studentProgressDetails?.courses?.length)}
+                            className={`p-2 rounded-lg flex items-center gap-1 ${
+                                (detailsLoading || 
+                                (viewMode === "courses" && !studentProgressDetails?.lessons?.length) ||
+                                (viewMode === "levels" && !studentProgressDetails?.courses?.length))
+                                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                                : "bg-blue-100 text-blue-600 hover:bg-blue-200"
+                            }`}
+                            >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span className="text-sm">Export</span>
+                            </button>
+                            <button 
+                            onClick={() => setIsDetailModalOpen(false)}
+                            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                            >
+                            <X className="h-6 w-6 text-gray-500" />
+                            </button>
+                        </div>
+                        </div>
 
                 {detailsLoading ? (
                   <div className="flex justify-center items-center h-64">
@@ -415,6 +487,38 @@ const StudentProgressAdmin = () => {
                 <span className="text-sm text-gray-500">Filtered: {filteredData.length}</span>
               </div>
             </div>
+                        <button
+                    onClick={() => {
+                    const exportData = filteredData.map(item => ({
+                        id: item.student_id,
+                        name: item.name || "N/A",
+                        email: item.email || "N/A",
+                        progress: `${item.progress?.completion_percentage || 0}%`,
+                        last_activity: formatDate(item.progress?.last_activity) || "N/A",
+                        last_activity_video: item.progress?.last_activity_video || "N/A",
+                        completed_items: viewMode === "courses" 
+                        ? `${item.progress?.completed_lessons || 0}/${item.progress?.total_lessons || 0} lessons`
+                        : `${item.progress?.completed_courses || 0}/${item.progress?.total_courses || 0} courses`,
+                        completed_videos: item.progress?.completed_videos || 0
+                    }))
+                    
+                    exportToCSV(
+                        exportData, 
+                        `student_progress_${viewMode}_${viewMode === "courses" ? selectedCourse : selectedLevel}.csv`
+                    )
+                    }}
+                    disabled={filteredData.length === 0}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium transition-all ${
+                    filteredData.length === 0
+                        ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                        : "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:shadow-lg"
+                    }`}
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export CSV
+                </button>
           </div>
         </div>
 

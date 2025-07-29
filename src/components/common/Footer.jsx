@@ -83,8 +83,8 @@ const Footer = () => {
               {[
                 { name: "Home", path: "/" },
                 { name: "About LSL", path: "/about" },
-                { name: "Learn Signs", path: "/learn" },
-                { name: "Community", path: "/community" },
+                { name: "Start Learning", path: "/signup" },
+               
               ].map((link) => (
                 <li key={link.name}>
                   <Link
@@ -110,15 +110,15 @@ const Footer = () => {
             <div className="space-y-4 mb-6">
               <div className="flex items-center text-purple-200">
                 <Mail className="h-4 w-4 mr-3 text-yellow-400" />
-                <span className="text-sm">info@lslconnect.org</span>
+                <span className="text-sm">dialamakke@gmail.com</span>
               </div>
               <div className="flex items-center text-purple-200">
                 <Phone className="h-4 w-4 mr-3 text-yellow-400" />
-                <span className="text-sm">+961 1 234 567</span>
+                <span className="text-sm">+961 70 381 344</span>
               </div>
               <div className="flex items-center text-purple-200">
                 <MapPin className="h-4 w-4 mr-3 text-yellow-400" />
-                <span className="text-sm">Beirut, Lebanon</span>
+                <span className="text-sm">Saida, Lebanon</span>
               </div>
             </div>
           </motion.div>
@@ -131,7 +131,7 @@ const Footer = () => {
               © {new Date().getFullYear()} LSL Connect. All rights reserved. Made with ❤️ for the Lebanese deaf
               community.
             </p>
-            <div className="flex flex-wrap gap-6">
+            {/* <div className="flex flex-wrap gap-6">
               <a href="#" className="text-purple-200 hover:text-white text-sm transition-colors">
                 Privacy Policy
               </a>
@@ -141,7 +141,7 @@ const Footer = () => {
               <a href="#" className="text-purple-200 hover:text-white text-sm transition-colors">
                 Accessibility
               </a>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>
