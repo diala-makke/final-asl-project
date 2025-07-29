@@ -73,6 +73,7 @@ import StudentProgressAdmin from "./pages/adminDashboard/StudentProgressAdmin";
 import InstructorStudentProgress from "./pages/instructorDashboard/InstructorStudentProgress";
 import AnnoucementsInstructorCreate from "./pages/instructorDashboard/AnnouncementsInstructorCreate";
 import AnnouncementsStudent from "./pages/studentDashboard/AnnouncementsStudent";
+import JobsAdmin from "./pages/adminDashboard/JobsAdmin";
 
 
 
@@ -176,23 +177,31 @@ const AppContent = () => {
               </ProtectedRoutes>
             }
           />
-<Route 
-  path="/admin/ratings" 
-  element={
-    <ProtectedRoutes allowedRoles={["admin"]}>
-      <AdminRatingsPage />
-    </ProtectedRoutes>
-  }
-/>
+      <Route 
+        path="/admin/ratings" 
+        element={
+          <ProtectedRoutes allowedRoles={["admin"]}>
+            <AdminRatingsPage />
+          </ProtectedRoutes>
+        }
+      />
+      <Route 
+        path="/admin/job-applications" 
+        element={
+          <ProtectedRoutes allowedRoles={["admin"]}>
+            <JobsAdmin />
+          </ProtectedRoutes>
+        }
+      />
 
-<Route 
-  path="/admin/student-progress" 
-  element={
-    <ProtectedRoutes allowedRoles={["admin"]}>
-      <StudentProgressAdmin />
-    </ProtectedRoutes>
-  }
-/>
+        <Route 
+          path="/admin/student-progress" 
+          element={
+            <ProtectedRoutes allowedRoles={["admin"]}>
+              <StudentProgressAdmin />
+            </ProtectedRoutes>
+          }
+        />
           {/* Instructor */}
           <Route path="/instructor/dashboard" element={<ProtectedRoutes allowedRoles={["instructor"]}><DashboardInstructor /></ProtectedRoutes>} />
           <Route path="/instructor/announcements" element={<ProtectedRoutes allowedRoles={["instructor"]}><AnnouncementInstructor /></ProtectedRoutes>} />

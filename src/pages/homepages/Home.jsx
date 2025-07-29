@@ -1,11 +1,15 @@
-import { ArrowRight, BookOpen, Users, MessageSquare, Hand, Play, Star } from "lucide-react"
+"use client"
+
+import { ArrowRight, BookOpen, Users, MessageSquare, Hand, Star } from "lucide-react"
 import { Link } from "react-router-dom"
 import SignCard from "../../components/common/SignCard"
-// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion"
-
+import { useState } from "react" // Import useState
+import JobApplicationModal from "../../components/common/JobApplicationModal" // Import the new modal component
 
 const Home = () => {
+  const [isJobModalOpen, setIsJobModalOpen] = useState(false) // State for modal visibility
+
   const featuredSigns = [
     { id: 1, word: "Hello", description: "Wave your hand with palm facing outward" },
     { id: 2, word: "Thank You", description: "Touch your lips with fingertips, then extend hand outward" },
@@ -29,15 +33,11 @@ const Home = () => {
 
   return (
     <div className="flex flex-col min-h-screen">
-
-      {/* Hero Section */}
       <section className="relative min-h-screen bg-gradient-to-br from-purple-600 via-purple-700 to-indigo-800 overflow-hidden">
-        {/* Animated background elements */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff33_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
         </div>
-        
-        {/* Floating circles decoration */}
+
         <div className="absolute top-1/4 -left-20 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-1/3 -right-20 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl"></div>
 
@@ -82,9 +82,12 @@ const Home = () => {
                   </Link>
                 </motion.div>
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <button className="inline-flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20 text-white px-8 py-4 rounded-full font-semibold hover:bg-white/20 transition-all duration-300 hover:-translate-y-1">
-                    <Play className="mr-2 h-5 w-5" />
-                    Watch Demo
+                  <button
+                    onClick={() => setIsJobModalOpen(true)} // Open the modal
+                    className="inline-flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20 text-white px-8 py-4 rounded-full font-semibold hover:bg-white/20 transition-all duration-300 hover:-translate-y-1"
+                  >
+                    <Hand className="mr-2 h-5 w-5" /> 
+                    Apply for Job
                   </button>
                 </motion.div>
               </div>
@@ -98,9 +101,12 @@ const Home = () => {
                 {[
                   { value: "15K+", label: "Active Users" },
                   { value: "5K+", label: "Signs Available" },
-                  { value: "70+", label: "Years History" }
+                  { value: "70+", label: "Years History" },
                 ].map((stat, index) => (
-                  <div key={index} className="text-center px-4 py-2 bg-white/5 rounded-lg backdrop-blur-sm border border-white/10">
+                  <div
+                    key={index}
+                    className="text-center px-4 py-2 bg-white/5 rounded-lg backdrop-blur-sm border border-white/10"
+                  >
                     <div className="text-3xl font-bold text-yellow-400">{stat.value}</div>
                     <div className="text-sm text-purple-200">{stat.label}</div>
                   </div>
@@ -115,35 +121,33 @@ const Home = () => {
               className="relative"
             >
               <div className="relative">
-                {/* Main Illustration */}
-               <div className="relative z-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 shadow-2xl">
-                <img
-                  src="/assets/images/home.png" // or whatever your image path is
-                  alt="Lebanese Sign Language illustration"
-                  className="w-full h-auto rounded-2xl object-cover aspect-square"
-                />
-              </div>
+                <div className="relative z-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 shadow-2xl">
+                  <img
+                    src="/assets/images/home.png" // or whatever your image path is
+                    alt="Lebanese Sign Language illustration"
+                    className="w-full h-auto rounded-2xl object-cover aspect-square"
+                  />
+                </div>
 
-                {/* Floating Cards */}
                 {[
-                  { 
+                  {
                     animation: { y: [0, -10, 0] },
                     transition: { duration: 3 },
                     className: "-top-6 -left-6 bg-gradient-to-r from-yellow-400 to-orange-500",
-                    icon: <Hand className="h-8 w-8 text-white" />
+                    icon: <Hand className="h-8 w-8 text-white" />,
                   },
                   {
                     animation: { y: [0, 10, 0] },
                     transition: { duration: 2.5, delay: 0.5 },
                     className: "-bottom-6 -right-6 bg-gradient-to-r from-pink-500 to-purple-600",
-                    icon: <MessageSquare className="h-8 w-8 text-white" />
+                    icon: <MessageSquare className="h-8 w-8 text-white" />,
                   },
                   {
                     animation: { y: [0, -8, 0] },
                     transition: { duration: 2, delay: 1 },
                     className: "top-1/2 -right-12 bg-gradient-to-r from-blue-500 to-cyan-500",
-                    icon: <Users className="h-8 w-8 text-white" />
-                  }
+                    icon: <Users className="h-8 w-8 text-white" />,
+                  },
                 ].map((card, index) => (
                   <motion.div
                     key={index}
@@ -160,7 +164,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Features Section */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -204,7 +207,8 @@ const Home = () => {
               {
                 icon: MessageSquare,
                 title: "Expressive Communication",
-                description: "Experience a rich visual language that captures emotions and nuances beyond spoken words.",
+                description:
+                  "Experience a rich visual language that captures emotions and nuances beyond spoken words.",
                 color: "from-yellow-400 to-orange-500",
                 bgColor: "bg-yellow-50",
               },
@@ -225,8 +229,8 @@ const Home = () => {
                   <h3 className="text-2xl font-bold mb-4 text-gray-800">{feature.title}</h3>
                   <p className="text-gray-600 leading-relaxed mb-6 flex-grow">{feature.description}</p>
                   <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-gray-200 to-transparent my-4"></div>
-                  <Link 
-                    to="/learn" 
+                  <Link
+                    to="/learn"
                     className="text-purple-600 font-medium inline-flex items-center hover:text-purple-800 transition-colors"
                   >
                     Learn more <ArrowRight className="ml-1 h-4 w-4" />
@@ -238,7 +242,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Featured Signs Section */}
       <section className="py-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -263,15 +266,11 @@ const Home = () => {
             viewport={{ once: true }}
           >
             {featuredSigns.map((sign, index) => (
-              <motion.div 
-                key={sign.id} 
-                variants={item}
-                whileHover={{ y: -5 }}
-              >
-                <SignCard 
-                  word={sign.word} 
-                  description={sign.description} 
-                  index={index} 
+              <motion.div key={sign.id} variants={item} whileHover={{ y: -5 }}>
+                <SignCard
+                  word={sign.word}
+                  description={sign.description}
+                  index={index}
                   className="h-full transition-all hover:shadow-lg"
                 />
               </motion.div>
@@ -295,7 +294,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Community Section */}
       <section className="py-20 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -316,14 +314,15 @@ const Home = () => {
                   <h2 className="text-4xl font-bold mb-6">Join Our Growing Community</h2>
                   <div className="h-1.5 w-24 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full mb-8"></div>
                   <p className="text-xl mb-8 text-purple-100 leading-relaxed">
-                    Connect with learners, teachers, and native signers of Lebanese Sign Language. Our vibrant community offers:
+                    Connect with learners, teachers, and native signers of Lebanese Sign Language. Our vibrant community
+                    offers:
                   </p>
                   <ul className="space-y-3 mb-8">
                     {[
                       "Interactive learning sessions",
                       "Cultural exchange opportunities",
                       "Practice partners",
-                      "Expert guidance"
+                      "Expert guidance",
                     ].map((item, index) => (
                       <li key={index} className="flex items-center">
                         <div className="w-6 h-6 bg-yellow-400/20 rounded-full flex items-center justify-center mr-3">
@@ -362,6 +361,12 @@ const Home = () => {
           </motion.div>
         </div>
       </section>
+
+      <JobApplicationModal
+        isOpen={isJobModalOpen}
+        onClose={() => setIsJobModalOpen(false)}
+        onSuccess={() => console.log("Job application submitted successfully!")}
+      />
     </div>
   )
 }

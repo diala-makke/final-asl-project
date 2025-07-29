@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useContext, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -13,6 +11,7 @@ import {
   LogOut,
   ChevronDown,
   ChevronUp,
+  Briefcase
 } from "lucide-react";
  // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from "framer-motion"
@@ -56,6 +55,11 @@ const NavbarAdmin = () => {
     },
     { name: "Ratings", href: "/admin/ratings", icon: BarChart3 },
     { name: "Announcements", href: "/admin/announcements", icon: Megaphone },
+    { 
+    name: "Job Applications", 
+    href: "/admin/job-applications", 
+    icon: Briefcase 
+  },
   ];
 
   const isActive = (path) => location.pathname === path;

@@ -178,6 +178,13 @@ getBatchCourseProgress: (courseIds) =>
   }),
 };
 
+export const jobAPI = {
+  applyForJob: (formData) =>
+    api.post("api/job-opportunities", formData),
+  getAllApplications: () => api.get("api/job-opportunities"), // Admin only
+  updateApplicationStatus: (id, status) => api.patch(`api/job-opportunities/${id}/status`, { status }), // Admin only
+}
+
 // COMMENT API
 export const commentAPI = {
 getByVideo: (videoId) => api.get(`api/videos/${videoId}/comments`),
